@@ -1,0 +1,42 @@
+! The Lobby: a very small story, written for Ringmail so an example game
+! ships that anyone may copy (Infocom's own games are still owned). Two
+! rooms and a guestbook - enough to try Frotz on a BBS: looking, moving,
+! taking, saving and restoring.
+!
+! Build: inform6 +/usr/share/inform6/library lobby.inf lobby.z5
+
+Constant Story "THE LOBBY";
+Constant Headline "^A very small story for Ringmail.^Written for the BBS; copy it freely.^";
+
+Include "Parser";
+Include "VerbLib";
+
+Object Lobby "Lobby"
+  with description
+         "A quiet lobby with a worn carpet. A terminal hums in the corner. The
+          sysop's office is north.",
+       n_to Office,
+  has  light;
+
+Object -> terminal "terminal"
+  with name 'terminal' 'screen' 'computer',
+       description "Green letters crawl across it: ~CONNECT 2400~.",
+  has  static;
+
+Object Office "Sysop's office"
+  with description
+         "Cables everywhere, and a chair nobody has sat in for years. The
+          lobby is south.",
+       s_to Lobby,
+  has  light;
+
+Object -> guestbook "guestbook"
+  with name 'guestbook' 'book',
+       description "Every caller since 1987 has signed it. The last page is empty.";
+
+[ Initialise;
+  location = Lobby;
+  "^Welcome. Type LOOK, GO NORTH, TAKE GUESTBOOK, SAVE or QUIT.^";
+];
+
+Include "Grammar";

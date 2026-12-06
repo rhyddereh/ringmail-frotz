@@ -1,0 +1,89 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Runs a Z-machine story in dfrotz, Frotz's plain-text interpreter, for
+# the caller: picks one of the games in games/ (straight in, if there's
+# one), then hands the terminal to dfrotz, at the caller's width, with
+# their own folder for saved games - so a game saved on one call restores
+# on the next, and no one else's saves are in reach.
+require "fileutils"
+require "io/console" # IO#raw, for the pick list
+require "ringmail_plugin" # Ringmail puts its helper on every plugin's RUBYLIB
+
+# Where dfrotz is: Ringmail finds it (programs: in plugin.yml) and says so
+# in RINGMAIL_PROGRAM_DFROTZ, so the two can't disagree; +nil+ if not.
+DFROTZ = ENV["RINGMAIL_PROGRAM_DFROTZ"].to_s.then { |path| path unless path.empty? }
+
+# Where the story files are; RINGMAIL_FROTZ_GAMES for another place (the
+# tests use it).
+GAMES_DIR = ENV.fetch("RINGMAIL_FROTZ_GAMES") { File.join(__dir__, "games") }
+
+# Where saved games go: a folder per account below this (the plugin's
+# data, so backups keep them); RINGMAIL_FROTZ_SAVES for another place.
+SAVES = ENV.fetch("RINGMAIL_FROTZ_SAVES") { File.join(__dir__, "saves") }
+
+# The story files offered, in file name order (Dir sorts them): the
+# Z-machine versions dfrotz plays.
+def games(dir = GAMES_DIR) = Dir[File.join(dir, "*.z[3458]")]
+
+# What callers see a game called: the first line of games/<name>.txt
+# beside it, when there is one ("Zork I: The Great Underground Empire"),
+# else the file's name with its first letter made a capital ("Lobby").
+# Not String#capitalize, which would lowercase the rest ("Zork i").
+def title(game)
+  note = game.sub(/\.z\d\z/, ".txt")
+  first = File.exist?(note) ? File.foreach(note).first.to_s.strip : ""
+  return first unless first.empty?
+
+  name = File.basename(game, ".*")
+  name[0].upcase + name[1..]
+end
+
+# The dfrotz command for +game+ on a screen +width+ by +height+ (nil in
+# line mode: no [MORE] paging, which a line-at-a-time caller can't
+# answer), keeping files to +saves+: restricted to that folder (-R), so a
+# story can't read or write anywhere else. -x lets Infocom's own games
+# take x, g and z (examine, again, wait), which they don't know without
+# it; newer games know them already.
+def dfrotz_command(game, width, height, saves)
+  paging = height ? ["-h", height.to_s] : ["-m"]
+  [DFROTZ, "-q", "-x", "-w", width.to_s, *paging, "-R", saves, game]
+end
+
+# Picks the game: the only one, or one from a list (nil if they chose none).
+class Picker
+  include RingmailPlugin::Screens
+
+  def initialize(ringmail)
+    @ringmail = ringmail
+    @width = Integer(ENV.fetch("COLUMNS", "80"))
+    @height = Integer(ENV.fetch("LINES", "24"))
+  end
+
+  def choose(games)
+    return games.first if games.size == 1
+
+    $stdin.raw { pick("Interactive fiction", games) { |game| title(game) } }
+  end
+end
+
+if __FILE__ == $PROGRAM_NAME
+  ringmail = RingmailPlugin.connect
+  # Ringmail leaves this out of the menu while dfrotz is missing (programs:
+  # in plugin.yml), but say why and wait, rather than flash past, if it
+  # runs anyway.
+  unless DFROTZ && games.any?
+    ringmail.write_log("dfrotz isn't installed: apt install frotz") unless DFROTZ
+    puts DFROTZ ? "No games here yet: the sysop puts them in games/." : "The text adventures aren't set up here yet."
+    puts RingmailPlugin.hint({ "Any key" => "back" }, Integer(ENV.fetch("COLUMNS", "80")) - 1)
+    $stdin.raw { $stdin.getc }
+    exit 0
+  end
+  game = Picker.new(ringmail).choose(games) or exit 0
+  ringmail.status = "Playing #{title(game).sub(" (WIP)", "")}"
+  saves = File.join(SAVES, ringmail.caller["id"].to_s)
+  FileUtils.mkdir_p(saves)
+  width = Integer(ENV.fetch("COLUMNS", "80"))
+  height = RingmailPlugin.line_mode? ? nil : Integer(ENV.fetch("LINES", "24"))
+  exec(*dfrotz_command(game, width, height, saves), chdir: saves)
+end

@@ -1,0 +1,22 @@
+# Ringmail reads this file to load the plugin (see Ringmail's
+# docs/plugin-config.md). The folder's name - "frotz" - is the plugin's
+# id: backups file its saved games under plugins/frotz/saves.
+#
+# Infocom-style games in Frotz (dfrotz, its plain-text interpreter), for
+# every kind of caller - a line at a time, so it works in line mode and
+# on a C64's 40 columns alike. Saved games are kept per account. Ships
+# with Zork I-III and one small game written for Ringmail; put other
+# freely distributable story files (.z3, .z4, .z5, .z8) in games/ (see
+# the README).
+name: Interactive fiction
+category: games
+command: ./frotz
+programs:           # left out of the menu, with a notice for the sysop, until installed
+  - { program: dfrotz, install: "frotz (apt install frotz)" }
+line_mode: native   # dfrotz is a line at a time already
+data: [saves]       # saved games, one folder per account
+toplist: false      # each game keeps its own score, which no list can compare
+
+# The oldest plugin protocol it's been tried with: the one Ringmail spoke
+# when the plugin moved out of it (0.45.0).
+protocol: "0.45.0"

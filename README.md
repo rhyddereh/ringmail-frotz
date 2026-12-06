@@ -1,0 +1,86 @@
+# Interactive fiction for Ringmail
+
+A [Ringmail](https://github.com/rhyddereh/ringmail) plugin that plays
+Infocom-style text adventures (Z-machine story files) in
+[Frotz](https://davidgriffith.gitlab.io/frotz/)'s plain-text interpreter,
+dfrotz. Every caller can play: it works a line at a time, so line mode,
+a teletype and a C64's 40 columns all get the whole game. Saved games
+are kept per account.
+
+It used to ship inside Ringmail as an example (`examples/plugins/frotz`)
+and moved here so game files stay out of Ringmail's own history.
+
+## Games
+
+| Game | File | From |
+|---|---|---|
+| Zork I: The Great Underground Empire | `zork1.z3` | Infocom; MIT License, Microsoft, 2025 |
+| Zork II: The Wizard of Frobozz | `zork2.z3` | Infocom; MIT License, Microsoft, 2025 |
+| Zork III: The Dungeon Master | `zork3.z3` | Infocom; MIT License, Microsoft, 2025 |
+| The Lobby | `lobby.z5` | Written for Ringmail; copy it freely (`lobby.inf` is its source) |
+
+Microsoft released Zork I, II and III under the MIT License on
+2025-11-20, in [historicalsource/zork1](https://github.com/historicalsource/zork1),
+[zork2](https://github.com/historicalsource/zork2) and
+[zork3](https://github.com/historicalsource/zork3). The story files here
+are the ones in each repository's `COMPILED/` folder: Infocom's last
+development builds, not the releases that were sold, so a rare bug is
+possible. [frotz/games/zork-LICENSE.txt](frotz/games/zork-LICENSE.txt)
+has the license text and the exact commits they came from. The license
+doesn't cover trademarks, box art, manuals or feelies, so none are here.
+
+With more than one game, callers pick from a list. A game's name on the
+list is the first line of `games/<name>.txt` beside it when there is
+one, else its file name.
+
+dfrotz shows no status line, so the score and moves never sit at the top
+of the screen; `score` tells you. `x`, `g` and `z` (examine, again,
+wait) work in the Zorks too: the plugin runs dfrotz with `-x`.
+
+## Install it on a BBS
+
+1. Install Frotz: `sudo apt install frotz`. Until dfrotz is installed,
+   Ringmail leaves the plugin out of the menu and tells the sysop why.
+2. Clone this repository and link its `frotz` folder into Ringmail's
+   plugins directory (`plugins_dir` in its settings) under the name
+   `frotz`, so `git pull` here updates it:
+   `ln -s ~/ringmail-frotz/frotz ~/plugins/frotz`.
+3. Restart Ringmail.
+
+The folder's name, `frotz`, is the plugin's id. On a Ringmail that
+still has the old example, this plugin replaces it (the sysop's own
+plugin wins over an example of the same name). Saved games from the
+example are in Ringmail's `examples/plugins/frotz/saves/`; move that
+folder to `frotz/saves/` here to keep them.
+
+To add a game, put its story file (`.z3`, `.z4`, `.z5` or `.z8`) in
+`frotz/games/` - only ones you may share: the
+[Interactive Fiction Archive](https://www.ifarchive.org/) has many free
+ones. Give it a `.txt` beside it whose first line is its name on the list.
+
+## Working on it
+
+```sh
+bundle install
+bundle exec rake    # tests and RuboCop
+```
+
+The tests use a Ringmail checkout beside this one (or `RINGMAIL_LIB` set
+to its `lib/`); the ones that play the games skip where Frotz isn't
+installed. See [AGENTS.md](AGENTS.md) for the conventions.
+
+## Design
+
+Decided by rhyddereh; each line says why where it isn't obvious.
+
+- Its own repository, moved out of Ringmail with Zork I-III added here
+  rather than in Ringmail first (rhyddereh, 2026-12-06): story files
+  committed to Ringmail would stay in its history for good.
+- The Zorks ship as Infocom's compiled files from Microsoft's
+  repositories, not built from the source: they play, and building with
+  ZILF is the fallback if a bug turns up.
+- "(WIP)" marks a game rhyddereh hasn't tried and passed yet, and comes
+  off when he has. It goes straight after the game's short name ("Zork I
+  (WIP): ...") so it still shows when a 40-column list cuts the rest.
+- No top-ten list: each game keeps its own score, which no list could
+  compare.
