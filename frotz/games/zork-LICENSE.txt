@@ -1,0 +1,35 @@
+zork1.z3, zork2.z3 and zork3.z3 are Zork I, II and III, by Infocom, as
+compiled in the COMPILED/ folder of these repositories, released by
+Microsoft under the MIT License on 2025-11-20:
+
+- zork1.z3 (release 119, serial 880429):
+  https://github.com/historicalsource/zork1 at 97b7b3d68c075dd9af7da499c3e9690ada3471fd
+- zork2.z3 (release 63, serial 860811):
+  https://github.com/historicalsource/zork2 at 3da9661098809788a99cef00f00c865c6c204f96
+- zork3.z3 (release 25, serial 860811):
+  https://github.com/historicalsource/zork3 at 3ec9ed412b5f3cafe65d83c727d07db1fe4a86a8
+
+The license covers the games' code and these files, not trademarks, box
+art, manuals or feelies. The license text, the same in all three repositories:
+
+MIT License
+
+Copyright (c) 2025 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
