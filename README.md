@@ -41,17 +41,25 @@ wait) work in the Zorks too: the plugin runs dfrotz with `-x`.
 
 1. Install Frotz: `sudo apt install frotz`. Until dfrotz is installed,
    Ringmail leaves the plugin out of the menu and tells the sysop why.
-2. Clone this repository and link its `frotz` folder into Ringmail's
-   plugins directory (`plugins_dir` in its settings) under the name
-   `frotz`, so `git pull` here updates it:
-   `ln -s ~/ringmail-frotz/frotz ~/plugins/frotz`.
-3. Restart Ringmail.
+2. As the account Ringmail runs as, clone this repository into that
+   account's home and link its `frotz` folder into Ringmail's plugins
+   directory (`plugins_dir` in its settings) under the name `frotz`, so
+   `git pull` here updates it:
+   `ln -s ~/ringmail-frotz/frotz ~/plugins/frotz`. Saved games are
+   written inside the checkout (`frotz/saves/`), so it must belong to,
+   and be writable by, that account.
+3. If the BBS ran the old example (`examples/plugins/frotz` in
+   Ringmail), move its saved games across, or callers lose them and
+   backups stop covering them:
+   `mv ~/ringmail/examples/plugins/frotz/saves ~/ringmail-frotz/frotz/`.
+   Restoring a backup taken while the example was in use does the same,
+   since the plugin's id is the same.
+4. Restart Ringmail.
 
 The folder's name, `frotz`, is the plugin's id. On a Ringmail that
 still has the old example, this plugin replaces it (the sysop's own
-plugin wins over an example of the same name). Saved games from the
-example are in Ringmail's `examples/plugins/frotz/saves/`; move that
-folder to `frotz/saves/` here to keep them.
+plugin wins over an example of the same name), so installing it before
+updating Ringmail keeps the games on the menu throughout.
 
 To add a game, put its story file (`.z3`, `.z4`, `.z5` or `.z8`) in
 `frotz/games/` - only ones you may share: the
