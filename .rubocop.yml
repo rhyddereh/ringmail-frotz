@@ -1,0 +1,46 @@
+# RuboCop settings, following Ringmail's (see its .rubocop.yml): every
+# change from RuboCop's defaults says why.
+
+plugins:
+  - rubocop-minitest
+
+AllCops:
+  TargetRubyVersion: 3.3
+  NewCops: enable
+  SuggestExtensions: false
+  Exclude:
+    - "vendor/**/*"
+
+# The code base uses double quotes throughout.
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+Style/StringLiteralsInInterpolation:
+  EnforcedStyle: double_quotes
+
+# Moderate limits, as in Ringmail; tests read best as a scenario, so the
+# size cops skip them.
+Metrics/MethodLength:
+  Max: 20
+  Exclude: ["test/**/*"]
+Metrics/AbcSize:
+  Max: 25
+  Exclude: ["test/**/*"]
+Metrics/ClassLength:
+  Exclude: ["test/**/*"]
+Layout/LineLength:
+  Max: 120
+Minitest/MultipleAssertions:
+  Max: 6
+
+# Comments say what each class is for, as in Ringmail.
+Style/Documentation:
+  Enabled: true
+
+# A rescued exception is `error`, which reads better (as in Ringmail).
+Naming/RescuedExceptionsVariableName:
+  PreferredName: error
+
+# Keyword arguments name themselves at every call site, so only positional
+# ones count toward the limit (as in Ringmail).
+Metrics/ParameterLists:
+  CountKeywordArgs: false
