@@ -69,8 +69,8 @@ end
 # writes, and passes each line they type on to it, cut (fit_typed) to
 # what's left of the line the game's prompt (">") is on. Answers to its
 # other questions, such as a file name for a saved game, go as typed:
-# dfrotz reads those another way, which checks the width. A line typed ahead
-# waits for the prompt (output that stops mid-line), so the cut is
+# dfrotz reads those another way, which checks the width. A line typed
+# ahead waits for the prompt (output that stops mid-line), so the cut is
 # measured against it - but no more than prompt_wait seconds, in case a
 # game asks with no prompt.
 class Relay
