@@ -33,11 +33,28 @@ task default: %i[test lint]
 # test/playthrough_test.rb with them.
 JERICHO_GAMES = "https://raw.githubusercontent.com/microsoft/jericho/master/jericho/game_info.py"
 
-# Where our release of each Zork takes other words than Jericho's: the
-# Microsoft builds we ship are older than the ones Jericho plays.
+# Where we play a command differently from Jericho: the Microsoft builds
+# we ship are older than the ones Jericho plays, and the plugin cuts a
+# line short of a 40-column screen's edge, so long commands go shorter -
+# as one command where the game's timing matters (an extra turn lets the
+# unicorn or the robot do something else), else as several.
 WALKTHROUGH_FIXES = {
-  "zork2" => { "POINT WAND AT MENHIR" => "WAVE WAND AT MENHIR" }, # this release doesn't know "point"
-  "zork3" => { "JUMP LAKE" => "JUMP INTO LAKE" }                  # nor "jump" without "into"
+  "zork2" => {
+    "POINT WAND AT MENHIR" => ["WAVE WAND AT MENHIR"], # this release doesn't know "point"
+    "GET TEAPOT, MAT, LETTER OPENER, MATCHBOOK AND PAPER" => ["GET ALL FROM TABLE"],
+    "ROBOT, NORTH AND PRESS TRIANGULAR BUTTON" => ["ROBOT, N AND PRESS TRIANGULAR BUTTON"],
+    "GIVE GOLD KEY, PORTRAIT AND BILLS TO DEMON" => ["GIVE GOLD KEY AND PORTRAIT TO DEMON", "GIVE BILLS TO DEMON"],
+    "GET VIOLIN, NECKLACE, RUBY, ZORKMID, STAMP, CROWN AND DRAGON" => ["GET VIOLIN, NECKLACE AND RUBY",
+                                                                       "GET ZORKMID, STAMP, CROWN AND DRAGON"],
+    "GIVE VIOLIN, NECKLACE, RUBY, STAMP, ZORKMID, CROWN AND DRAGON TO DEMON" => [
+      "GIVE VIOLIN, NECKLACE AND RUBY TO DEMON", "GIVE STAMP, ZORKMID AND CROWN TO DEMON", "GIVE DRAGON TO DEMON"
+    ]
+  },
+  "zork3" => {
+    "JUMP LAKE" => ["JUMP INTO LAKE"], # nor "jump" without "into"
+    "DUNGEON MASTER, TURN DIAL TO 8 AND PRESS BUTTON" => ["DUNGEON MASTER, TURN DIAL TO 8",
+                                                          "DUNGEON MASTER, PRESS BUTTON"]
+  }
 }.freeze
 
 desc "Fetch the Zork walkthroughs and play each game to the end"
@@ -50,7 +67,7 @@ task :playthrough do
     block = source[/^#{name} = \{.*?^\}/m] or abort "No #{name} in Jericho's game_info.py"
     walk = block[/"walkthrough"\s*:\s*"((?:[^"\\]|\\.)*)"/, 1].gsub('\\"', '"')
     fixes = WALKTHROUGH_FIXES.fetch(name, {})
-    commands = walk.split("/").map { |command| fixes.fetch(command, command) }
+    commands = walk.split("/").flat_map { |command| fixes.fetch(command, [command]) }
     File.write(File.join(dir, "#{name}.txt"), "#{commands.join("\n")}\n")
   end
   sh({ "RINGMAIL_FROTZ_WALKTHROUGHS" => dir }, RbConfig.ruby, "-Itest", "-I#{RINGMAIL_LIB}", "test/playthrough_test.rb")

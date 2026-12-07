@@ -44,3 +44,9 @@ Naming/RescuedExceptionsVariableName:
 # ones count toward the limit (as in Ringmail).
 Metrics/ParameterLists:
   CountKeywordArgs: false
+
+# The plugin is one program, frotz/frotz, that sysops and authors read top
+# to bottom; its few small classes belong with it. A test file keeps the
+# quick tests and the ones that need dfrotz side by side.
+Style/OneClassPerFile:
+  Exclude: ["frotz/frotz", "test/**/*"]

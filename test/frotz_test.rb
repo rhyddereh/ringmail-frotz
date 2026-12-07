@@ -32,6 +32,13 @@ class FrotzTest < Minitest::Test
     assert_equal %w[-h 24], dfrotz_command("/g/zork1.z3", 80, 24, "/s/7")[5, 2]
   end
 
+  def test_a_typed_line_too_long_for_the_screen_is_cut_at_a_word
+    assert_equal "look\n", fit_typed("look\r\n", 39)
+    assert_equal "give gold key to\n", fit_typed("give gold key to demon", 18)
+    assert_equal "give gold key to\n", fit_typed("give gold key to demon", 16)
+    assert_equal "xyzzyx\n", fit_typed("xyzzyxyzzy", 6)
+  end
+
   # The pick list and the "isn't set up" screen both read keys in
   # $stdin.raw, which only io/console adds to IO - checked in a Ruby of
   # its own, as the tests' process may have it already (Ringmail #354).
@@ -88,6 +95,20 @@ class FrotzGamesTest < Minitest::Test
         assert_includes output, banner
         assert_fits_40_columns(output)
       end
+    end
+  end
+
+  # dfrotz corrupts its memory on a typed line as wide as the screen and
+  # aborts when the game ends; the relay cuts the line short of the edge.
+  def test_the_relay_keeps_a_long_typed_line_from_crashing_dfrotz
+    Dir.mktmpdir do |saves|
+      game = games.find { |path| File.basename(path) == "zork1.z3" }
+      input = StringIO.new("#{"take all from the small mailbox " * 2}\nquit\ny\n")
+      output = StringIO.new
+      status = Relay.new(40).run(dfrotz_command(game, 40, nil, saves), chdir: saves, input:, output:)
+
+      assert_predicate status, :success?, output.string[-200..]
+      assert_includes output.string, "Your score is 0"
     end
   end
 

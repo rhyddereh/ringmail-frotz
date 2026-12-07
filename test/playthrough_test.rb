@@ -35,14 +35,16 @@ class PlaythroughTest < Minitest::Test
     dir unless dir.empty?
   end
 
-  # One call: dfrotz on +name+ with +seed+ and +commands+ typed, the output
-  # back. (dfrotz 2.54's complaints on quitting are left out: see the
-  # README's "Known problems".)
+  # One call: dfrotz on +name+ with +seed+ and +commands+ typed, through
+  # the plugin's Relay as a caller's lines go; the output back.
   def call(name, seed, commands, saves)
     game = games.find { |path| File.basename(path, ".z3") == name }
     command = dfrotz_command(game, 40, nil, saves).insert(1, "-s", seed.to_s)
-    output, = Open3.capture3(*command, stdin_data: "#{commands.join("\n")}\n")
-    output.gsub(/\s+/, " ")
+    output = StringIO.new
+    status = Relay.new(40).run(command, chdir: saves, input: StringIO.new("#{commands.join("\n")}\n"), output:)
+
+    assert_predicate status, :success?, "#{name}: dfrotz ended badly"
+    output.string.gsub(/\s+/, " ")
   end
 
   def play_through(name)
