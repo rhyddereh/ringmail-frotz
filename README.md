@@ -90,5 +90,8 @@ Decided by rhyddereh; each line says why where it isn't obvious.
 - "(WIP)" marks a game rhyddereh hasn't tried and passed yet, and comes
   off when he has. It goes straight after the game's short name ("Zork I
   (WIP): ...") so it still shows when a 40-column list cuts the rest.
+  Zork I-III passed on 2026-12-07.
+- A story starts on a cleared screen, not under the menu or the pick
+  list (rhyddereh, 2026-12-07).
 - No top-ten list: each game keeps its own score, which no list could
   compare.
