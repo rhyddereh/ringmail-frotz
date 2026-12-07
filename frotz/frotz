@@ -4,8 +4,8 @@
 # Runs a Z-machine story in dfrotz, Frotz's plain-text interpreter, for
 # the caller: picks one of the games in games/ (straight in, if there's
 # one), then runs dfrotz between them and the caller (Relay), at the
-# caller's width, with their own folder for saved games - so a game saved on one call restores
-# on the next, and no one else's saves are in reach.
+# caller's width, with their own folder for saved games - so a game saved
+# on one call restores on the next, and no one else's saves are in reach.
 require "fileutils"
 require "io/console" # IO#raw, for the pick list
 require "open3"
@@ -82,13 +82,15 @@ class Relay
 
   def prompt_wait = 1
 
-  # Runs +command+ until the game ends; its exit status.
+  # Runs +command+ until the game ends; whether it ended well: false, not
+  # nil, when it died by a signal (Process::Status#success? gives nil
+  # then), so it can go straight to exit.
   def run(command, chdir:, input: $stdin, output: $stdout)
     Open3.popen2(*command, chdir:) do |to_game, from_game, game|
       typing = Thread.new { type(input, to_game) }
       show(from_game, output)
       typing.kill # the game is over: stop waiting for the caller's next line
-      game.value
+      game.value.success? == true
     end
   end
 
@@ -101,6 +103,9 @@ class Relay
       output.flush
       _, newline, rest = text.rpartition("\n")
       @line = newline.empty? ? @line + text : rest
+      # Output that stops mid-line is taken for a prompt. Now and then it's
+      # only a long description split by the pipe; a line typed ahead then
+      # goes on early, and uncut unless the text so far ends in ">".
       @prompted << true unless text.end_with?("\n")
     end
   rescue EOFError
@@ -155,5 +160,5 @@ if __FILE__ == $PROGRAM_NAME
   FileUtils.mkdir_p(saves)
   width = Integer(ENV.fetch("COLUMNS", "80"))
   height = RingmailPlugin.line_mode? ? nil : Integer(ENV.fetch("LINES", "24"))
-  exit Relay.new(width).run(dfrotz_command(game, width, height, saves), chdir: saves).success?
+  exit Relay.new(width).run(dfrotz_command(game, width, height, saves), chdir: saves)
 end

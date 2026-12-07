@@ -39,6 +39,17 @@ class FrotzTest < Minitest::Test
     assert_equal "xyzzyx\n", fit_typed("xyzzyxyzzy", 6)
   end
 
+  # A game that dies by a signal (dfrotz aborting) ends the plugin with
+  # exit(false), not a TypeError from exit(nil) on the caller's screen.
+  def test_the_relay_says_false_when_the_game_dies_by_a_signal
+    Dir.mktmpdir do |dir|
+      ended = Relay.new(40).run(["sh", "-c", "kill -ABRT $$"], chdir: dir, input: StringIO.new, output: StringIO.new)
+
+      assert_same false, ended
+      assert_same true, Relay.new(40).run(["true"], chdir: dir, input: StringIO.new, output: StringIO.new)
+    end
+  end
+
   # The pick list and the "isn't set up" screen both read keys in
   # $stdin.raw, which only io/console adds to IO - checked in a Ruby of
   # its own, as the tests' process may have it already (Ringmail #354).
@@ -105,9 +116,9 @@ class FrotzGamesTest < Minitest::Test
       game = games.find { |path| File.basename(path) == "zork1.z3" }
       input = StringIO.new("#{"take all from the small mailbox " * 2}\nquit\ny\n")
       output = StringIO.new
-      status = Relay.new(40).run(dfrotz_command(game, 40, nil, saves), chdir: saves, input:, output:)
+      ended = Relay.new(40).run(dfrotz_command(game, 40, nil, saves), chdir: saves, input:, output:)
 
-      assert_predicate status, :success?, output.string[-200..]
+      assert_same true, ended, output.string[-200..]
       assert_includes output.string, "Your score is 0"
     end
   end

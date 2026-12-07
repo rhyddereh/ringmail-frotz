@@ -41,9 +41,9 @@ class PlaythroughTest < Minitest::Test
     game = games.find { |path| File.basename(path, ".z3") == name }
     command = dfrotz_command(game, 40, nil, saves).insert(1, "-s", seed.to_s)
     output = StringIO.new
-    status = Relay.new(40).run(command, chdir: saves, input: StringIO.new("#{commands.join("\n")}\n"), output:)
+    ended = Relay.new(40).run(command, chdir: saves, input: StringIO.new("#{commands.join("\n")}\n"), output:)
 
-    assert_predicate status, :success?, "#{name}: dfrotz ended badly"
+    assert_same true, ended, "#{name}: dfrotz ended badly"
     output.string.gsub(/\s+/, " ")
   end
 

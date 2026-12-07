@@ -30,8 +30,9 @@ task default: %i[test lint]
 # Research's text-game toolkit, GPL v2; its own walkthroughs adapted from
 # J. Gunness's solutions on the IF Archive). They aren't ours to ship, so
 # this fetches them into tmp/walkthroughs/ (ignored by git) and runs
-# test/playthrough_test.rb with them.
-JERICHO_GAMES = "https://raw.githubusercontent.com/microsoft/jericho/master/jericho/game_info.py"
+# test/playthrough_test.rb with them - from a pinned commit, so an edit
+# there can't break this.
+JERICHO_GAMES = "https://raw.githubusercontent.com/microsoft/jericho/23771acdd5e410e1a49382c9421ba0bebde28ca7/jericho/game_info.py"
 
 # Where we play a command differently from Jericho: the Microsoft builds
 # we ship are older than the ones Jericho plays, and the plugin cuts a
