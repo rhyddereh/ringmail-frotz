@@ -99,6 +99,9 @@ Decided by rhyddereh; each line says why where it isn't obvious.
 - "(WIP)" marks a game rhyddereh hasn't tried and passed yet, and comes
   off when he has. It goes straight after the game's short name ("Zork I
   (WIP): ...") so it still shows when a 40-column list cuts the rest.
+  Zork I-III passed on 2026-12-07.
+- A story starts on a cleared screen, not under the menu or the pick
+  list (rhyddereh, 2026-12-07).
 - The plugin stands between the caller and dfrotz and cuts a typed line
   short of the screen's edge, at a word (rhyddereh, 2026-12-07): dfrotz
   2.54 and 2.55 corrupt their memory on a line as wide as the screen and

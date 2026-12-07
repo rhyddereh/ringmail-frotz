@@ -10,8 +10,8 @@ class FrotzTest < Minitest::Test
   end
 
   def test_a_games_title_is_the_first_line_of_its_note
-    assert_equal(["Lobby", "Zork I (WIP): The Great Underground Empire", "Zork II (WIP): The Wizard of Frobozz",
-                  "Zork III (WIP): The Dungeon Master"], games.map { |game| title(game) })
+    assert_equal(["Lobby", "Zork I: The Great Underground Empire", "Zork II: The Wizard of Frobozz",
+                  "Zork III: The Dungeon Master"], games.map { |game| title(game) })
   end
 
   def test_without_a_note_the_title_keeps_the_file_names_own_capitals
@@ -23,6 +23,14 @@ class FrotzTest < Minitest::Test
       assert_equal "Zork1", title(game)
       assert_equal "Zork I", title(File.join(dir, "Zork I.z3"))
     end
+  end
+
+  def test_a_story_starts_on_a_cleared_screen
+    game = nil
+    output, = capture_io { game = Picker.new(nil).choose(["/g/zork1.z3"]) }
+
+    assert_equal "/g/zork1.z3", game
+    assert_equal "\e[2J\e[H", output
   end
 
   def test_dfrotz_runs_with_x_restricted_to_the_callers_saves

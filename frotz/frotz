@@ -126,6 +126,8 @@ class Relay
 end
 
 # Picks the game: the only one, or one from a list (nil if they chose none).
+# Clears the screen once there's a game, so the story starts on a clean
+# one rather than under the menu or the list (rhyddereh, 2026-12-07).
 class Picker
   include RingmailPlugin::Screens
 
@@ -136,9 +138,9 @@ class Picker
   end
 
   def choose(games)
-    return games.first if games.size == 1
-
-    $stdin.raw { pick("Interactive fiction", games) { |game| title(game) } }
+    game = games.size == 1 ? games.first : $stdin.raw { pick("Interactive fiction", games) { |each| title(each) } }
+    clear if game
+    game
   end
 end
 
