@@ -3,11 +3,12 @@
 
 # Runs a Z-machine story in dfrotz, Frotz's plain-text interpreter, for
 # the caller: picks one of the games in games/ (straight in, if there's
-# one), then hands the terminal to dfrotz, at the caller's width, with
-# their own folder for saved games - so a game saved on one call restores
-# on the next, and no one else's saves are in reach.
+# one), then runs dfrotz between them and the caller (Relay), at the
+# caller's width, with their own folder for saved games - so a game saved
+# on one call restores on the next, and no one else's saves are in reach.
 require "fileutils"
 require "io/console" # IO#raw, for the pick list
+require "open3"
 require "ringmail_plugin" # Ringmail puts its helper on every plugin's RUBYLIB
 
 # Where dfrotz is: Ringmail finds it (programs: in plugin.yml) and says so
@@ -50,6 +51,80 @@ def dfrotz_command(game, width, height, saves)
   [DFROTZ, "-q", "-x", "-w", width.to_s, *paging, "-R", saves, game]
 end
 
+# +line+ as typed, cut to fit +room+ columns, at a word where there is
+# one, so the game hears whole words and asks for the rest ("What do you
+# want to give the key to?"). dfrotz (2.54, and 2.55 too) copies a typed
+# line onto its own screen without looking at the width, and one that runs
+# past the edge corrupts its memory: it aborts when the game ends. Not
+# RingmailPlugin.fit, whose "..." the game would read as words.
+def fit_typed(line, room)
+  text = line.chomp
+  return "#{text}\n" if text.length <= room
+
+  cut = text[0, room + 1].rpartition(" ").first.rstrip
+  "#{cut.empty? ? text[0, room] : cut}\n"
+end
+
+# Stands between the caller and dfrotz: shows the caller what the game
+# writes, and passes each line they type on to it, cut (fit_typed) to
+# what's left of the line the game's prompt (">") is on. Answers to its
+# other questions, such as a file name for a saved game, go as typed:
+# dfrotz reads those another way, which checks the width. A line typed ahead
+# waits for the prompt (output that stops mid-line), so the cut is
+# measured against it - but no more than prompt_wait seconds, in case a
+# game asks with no prompt.
+class Relay
+  def initialize(width)
+    @width = width
+    @line = +"" # the game's last line so far: its prompt, as they type
+    @prompted = Thread::Queue.new
+  end
+
+  def prompt_wait = 1
+
+  # Runs +command+ until the game ends; whether it ended well: false, not
+  # nil, when it died by a signal (Process::Status#success? gives nil
+  # then), so it can go straight to exit.
+  def run(command, chdir:, input: $stdin, output: $stdout)
+    Open3.popen2(*command, chdir:) do |to_game, from_game, game|
+      typing = Thread.new { type(input, to_game) }
+      show(from_game, output)
+      typing.kill # the game is over: stop waiting for the caller's next line
+      game.value.success? == true
+    end
+  end
+
+  private
+
+  def show(from_game, output)
+    loop do
+      text = from_game.readpartial(4096)
+      output.write(text)
+      output.flush
+      _, newline, rest = text.rpartition("\n")
+      @line = newline.empty? ? @line + text : rest
+      # Output that stops mid-line is taken for a prompt. Now and then it's
+      # only a long description split by the pipe; a line typed ahead then
+      # goes on early, and uncut unless the text so far ends in ">".
+      @prompted << true unless text.end_with?("\n")
+    end
+  rescue EOFError
+    nil
+  end
+
+  def type(input, to_game)
+    input.each_line do |line|
+      @prompted.pop(timeout: prompt_wait)
+      @prompted.clear
+      to_game.write(@line.end_with?(">") ? fit_typed(line, [@width - @line.length, 1].max) : line)
+      to_game.flush
+    end
+    to_game.close
+  rescue IOError, SystemCallError
+    nil # the game ended first
+  end
+end
+
 # Picks the game: the only one, or one from a list (nil if they chose none).
 # Clears the screen once there's a game, so the story starts on a clean
 # one rather than under the menu or the list (rhyddereh, 2026-12-07).
@@ -87,5 +162,5 @@ if __FILE__ == $PROGRAM_NAME
   FileUtils.mkdir_p(saves)
   width = Integer(ENV.fetch("COLUMNS", "80"))
   height = RingmailPlugin.line_mode? ? nil : Integer(ENV.fetch("LINES", "24"))
-  exec(*dfrotz_command(game, width, height, saves), chdir: saves)
+  exit Relay.new(width).run(dfrotz_command(game, width, height, saves), chdir: saves)
 end

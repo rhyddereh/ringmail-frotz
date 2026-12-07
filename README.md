@@ -77,6 +77,15 @@ The tests use a Ringmail checkout beside this one (or `RINGMAIL_LIB` set
 to its `lib/`); the ones that play the games skip where Frotz isn't
 installed. See [AGENTS.md](AGENTS.md) for the conventions.
 
+`bundle exec rake playthrough` plays Zork I, II and III to the end at
+40 columns through the plugin's relay (so long commands are cut, as a
+caller's are), saving partway and restoring on a second call, from the
+walkthroughs in [Jericho](https://github.com/microsoft/jericho)
+(Microsoft Research, GPL v2; adapted from J. Gunness's solutions on the
+[IF Archive](https://www.ifarchive.org/)). They aren't ours to ship, so
+it fetches them into `tmp/` each time and needs the network; it isn't
+part of `rake`.
+
 ## Design
 
 Decided by rhyddereh; each line says why where it isn't obvious.
@@ -93,5 +102,11 @@ Decided by rhyddereh; each line says why where it isn't obvious.
   Zork I-III passed on 2026-12-07.
 - A story starts on a cleared screen, not under the menu or the pick
   list (rhyddereh, 2026-12-07).
+- The plugin stands between the caller and dfrotz and cuts a typed line
+  short of the screen's edge, at a word (rhyddereh, 2026-12-07): dfrotz
+  2.54 and 2.55 corrupt their memory on a line as wide as the screen and
+  abort when the game ends. Zork takes a long command as several short
+  ones, so nothing needs the full line. Staying on the packaged dfrotz
+  keeps installing to one apt command.
 - No top-ten list: each game keeps its own score, which no list could
   compare.
