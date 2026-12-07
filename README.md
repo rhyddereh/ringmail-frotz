@@ -77,6 +77,21 @@ The tests use a Ringmail checkout beside this one (or `RINGMAIL_LIB` set
 to its `lib/`); the ones that play the games skip where Frotz isn't
 installed. See [AGENTS.md](AGENTS.md) for the conventions.
 
+`bundle exec rake playthrough` plays Zork I, II and III to the end at
+40 columns, saving partway and restoring on a second call, from the
+walkthroughs in [Jericho](https://github.com/microsoft/jericho)
+(Microsoft Research, GPL v2; adapted from J. Gunness's solutions on the
+[IF Archive](https://www.ifarchive.org/)). They aren't ours to ship, so
+it fetches them into `tmp/` each time and needs the network; it isn't
+part of `rake`.
+
+## Known problems
+
+- dfrotz 2.54 (Debian and Ubuntu's frotz package) corrupts its memory
+  when a typed line is as long as the screen is wide - 40 characters on
+  a C64 - and aborts when the game ends ("corrupted size vs.
+  prev_size"). In our runs the game played on until then.
+
 ## Design
 
 Decided by rhyddereh; each line says why where it isn't obvious.

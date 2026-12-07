@@ -25,3 +25,33 @@ end
 RuboCop::RakeTask.new(:lint)
 
 task default: %i[test lint]
+
+# Zork I-III played to the end from Jericho's walkthroughs (Microsoft
+# Research's text-game toolkit, GPL v2; its own walkthroughs adapted from
+# J. Gunness's solutions on the IF Archive). They aren't ours to ship, so
+# this fetches them into tmp/walkthroughs/ (ignored by git) and runs
+# test/playthrough_test.rb with them.
+JERICHO_GAMES = "https://raw.githubusercontent.com/microsoft/jericho/master/jericho/game_info.py"
+
+# Where our release of each Zork takes other words than Jericho's: the
+# Microsoft builds we ship are older than the ones Jericho plays.
+WALKTHROUGH_FIXES = {
+  "zork2" => { "POINT WAND AT MENHIR" => "WAVE WAND AT MENHIR" }, # this release doesn't know "point"
+  "zork3" => { "JUMP LAKE" => "JUMP INTO LAKE" }                  # nor "jump" without "into"
+}.freeze
+
+desc "Fetch the Zork walkthroughs and play each game to the end"
+task :playthrough do
+  require "open-uri"
+  dir = File.expand_path("tmp/walkthroughs", __dir__)
+  FileUtils.mkdir_p(dir)
+  source = URI.parse(JERICHO_GAMES).open(&:read)
+  %w[zork1 zork2 zork3].each do |name|
+    block = source[/^#{name} = \{.*?^\}/m] or abort "No #{name} in Jericho's game_info.py"
+    walk = block[/"walkthrough"\s*:\s*"((?:[^"\\]|\\.)*)"/, 1].gsub('\\"', '"')
+    fixes = WALKTHROUGH_FIXES.fetch(name, {})
+    commands = walk.split("/").map { |command| fixes.fetch(command, command) }
+    File.write(File.join(dir, "#{name}.txt"), "#{commands.join("\n")}\n")
+  end
+  sh({ "RINGMAIL_FROTZ_WALKTHROUGHS" => dir }, RbConfig.ruby, "-Itest", "-I#{RINGMAIL_LIB}", "test/playthrough_test.rb")
+end
