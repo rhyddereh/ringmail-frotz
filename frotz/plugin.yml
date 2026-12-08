@@ -17,6 +17,6 @@ line_mode: native   # dfrotz is a line at a time already
 data: [saves]       # saved games, one folder per account
 toplist: false      # each game keeps its own score, which no list can compare
 
-# The oldest plugin protocol it's been tried with: the one Ringmail spoke
-# when the plugin moved out of it (0.45.0).
-protocol: "0.45.0"
+# The oldest plugin protocol it works with: the plugin API's names as
+# 0.55.0 has them (the caller's handle, the helper's set_status).
+protocol: "0.55.0"
