@@ -157,7 +157,7 @@ if __FILE__ == $PROGRAM_NAME
     exit 0
   end
   game = Picker.new(ringmail).choose(games) or exit 0
-  ringmail.status = "Playing #{title(game).sub(" (WIP)", "")}"
+  ringmail.set_status("Playing #{title(game).sub(" (WIP)", "")}")
   saves = File.join(SAVES, ringmail.caller["id"].to_s)
   FileUtils.mkdir_p(saves)
   width = Integer(ENV.fetch("COLUMNS", "80"))
