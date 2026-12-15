@@ -18,5 +18,5 @@ data: [saves]       # saved games, one folder per account
 toplist: false      # each game keeps its own score, which no list can compare
 
 # The oldest plugin protocol it works with: the plugin API's names as
-# 0.55.0 has them (the caller's handle, the helper's set_status).
-protocol: "0.55.0"
+# 0.66.0 has them (the caller's handle, the helper's set_activity).
+protocol: "0.66.0"
