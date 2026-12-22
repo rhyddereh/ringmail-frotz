@@ -1,0 +1,22 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# The on_caller_deleted hook (plugin.yml): removes the saved games of a
+# caller a sysop deleted, which Ringmail can't, since they're files.
+# Ringmail runs it with the caller in the JSON file RINGMAIL_EVENT_FILE
+# names, and logs what it prints.
+require "fileutils"
+require "json"
+
+caller = JSON.parse(File.read(ENV.fetch("RINGMAIL_EVENT_FILE"))).fetch("caller")
+id = Integer(caller.fetch("id")) # nothing but a number goes into a path that's about to be deleted
+
+# The same place as SAVES in ./frotz.
+saves = File.join(ENV.fetch("RINGMAIL_FROTZ_SAVES") { File.join(__dir__, "saves") }, id.to_s)
+
+if File.directory?(saves)
+  FileUtils.rm_r(saves)
+  puts "Removed account #{id}'s saved games."
+else
+  puts "Account #{id} had no saved games."
+end

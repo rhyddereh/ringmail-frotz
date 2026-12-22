@@ -15,6 +15,7 @@ programs:           # left out of the menu, with a notice for the sysop, until i
   - { program: dfrotz, install: "frotz (apt install frotz)" }
 line_mode: native   # dfrotz is a line at a time already
 data: [saves]       # saved games, one folder per account
+on_caller_deleted: ./forget # removes a deleted caller's folder
 toplist: false      # each game keeps its own score, which no list can compare
 
 # The oldest plugin protocol it works with: the plugin API's names as
