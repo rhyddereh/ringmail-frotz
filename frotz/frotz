@@ -40,6 +40,10 @@ def title(game)
   name[0].upcase + name[1..]
 end
 
+# A game's name as it's said in a sentence or a small window: its title
+# without "(WIP)" and what follows a colon ("Zork I").
+def short_title(game) = title(game).sub(" (WIP)", "").sub(/:.*/, "")
+
 # The dfrotz command for +game+ on a screen +width+ by +height+ (nil in
 # line mode: no [MORE] paging, which a line-at-a-time caller can't
 # answer), keeping files to +saves+: restricted to that folder (-R), so a
@@ -67,6 +71,55 @@ def fit_typed(line, room)
   "#{cut.empty? ? text[0, room] : cut}\n"
 end
 
+# A game's commands in a popover over the story, when the caller types ?
+# at the game's prompt - or HELP, unless the game has a HELP of its own.
+# The commands are in games/<name>.help beside the story file, each
+# checked against that game by the tests; a game without one gets
+# ANY_GAME, and keeps its HELP, as nobody has checked whether it has one.
+class CommandHelp
+  include RingmailPlugin::Screens
+
+  # The words nearly every Z-machine game knows.
+  ANY_GAME = <<~TEXT
+    Most games know these:
+
+    SAVE       keep your place
+    RESTORE    load a saved game
+    QUIT       leave the game
+
+    N S E W UP DOWN IN OUT
+    LOOK (L)  EXAMINE  INVENTORY (I)
+    TAKE  DROP  OPEN  CLOSE  READ
+  TEXT
+
+  def initialize(game)
+    @title = short_title(game)
+    file = game.sub(/\.z\d\z/, ".help")
+    @commands = File.exist?(file) ? File.read(file) : ANY_GAME
+    # A game's own HELP is listed among its commands.
+    @words = @commands == ANY_GAME || @commands.match?(/^HELP\b/) ? ["?"] : ["?", "help"]
+    @width = Integer(ENV.fetch("COLUMNS", "80"))
+    @height = Integer(ENV.fetch("LINES", "24"))
+  end
+
+  # What a caller sees before the story starts, or they'd never know.
+  def hint = "Type ? for this game's commands.\n"
+
+  def asked?(line) = @words.include?(line.strip.downcase)
+
+  # Shows the commands until a key is pressed. The window may have
+  # changed size since the game started, so its size is read again.
+  def show
+    @height, @width = window_size if $stdout.tty? && !RingmailPlugin.line_mode?
+    reading_keys { popover(@commands.chomp, title: @title) }
+  end
+
+  private
+
+  # The caller types whole lines to the game, but a popover reads keys.
+  def reading_keys(&) = $stdin.tty? ? $stdin.raw(&) : yield
+end
+
 # Stands between the caller and dfrotz: shows the caller what the game
 # writes, and passes each line they type on to it, cut (fit_typed) to
 # what's left of the line the game's prompt (">") is on. Answers to its
@@ -74,10 +127,12 @@ end
 # dfrotz reads those another way, which checks the width. A line typed
 # ahead waits for the prompt (output that stops mid-line), so the cut is
 # measured against it - but no more than prompt_wait seconds, in case a
-# game asks with no prompt.
+# game asks with no prompt. A line that asks for +help+ (a CommandHelp)
+# isn't passed on, so it costs no move; the prompt is written again after.
 class Relay
-  def initialize(width)
+  def initialize(width, help: nil)
     @width = width
+    @help = help
     @line = +"" # the game's last line so far: its prompt, as they type
     @prompted = Thread::Queue.new
   end
@@ -89,7 +144,7 @@ class Relay
   # then), so it can go straight to exit.
   def run(command, chdir:, input: $stdin, output: $stdout)
     Open3.popen2(*command, chdir:) do |to_game, from_game, game|
-      typing = Thread.new { type(input, to_game) }
+      typing = Thread.new { type(input, output, to_game) }
       show(from_game, output)
       typing.kill # the game is over: stop waiting for the caller's next line
       game.value.success? == true
@@ -114,16 +169,25 @@ class Relay
     nil
   end
 
-  def type(input, to_game)
+  def type(input, output, to_game)
     input.each_line do |line|
       @prompted.pop(timeout: prompt_wait)
       @prompted.clear
+      next show_help(output) if @help&.asked?(line) && @line.end_with?(">")
+
       to_game.write(@line.end_with?(">") ? fit_typed(line, [@width - @line.length, 1].max) : line)
       to_game.flush
     end
     to_game.close
   rescue IOError, SystemCallError
     nil # the game ended first
+  end
+
+  def show_help(output)
+    @help.show
+    output.write("\n#{@line}")
+    output.flush
+    @prompted << true # the game still waits at the prompt it gave
   end
 end
 
@@ -160,9 +224,12 @@ if __FILE__ == $PROGRAM_NAME
   end
   game = Picker.new(ringmail).choose(games) or exit 0
   ringmail.set_activity("Playing #{title(game).sub(" (WIP)", "")}")
+  help = CommandHelp.new(game)
+  $stdout.write(help.hint)
+  $stdout.flush
   saves = File.join(SAVES, ringmail.caller["id"].to_s)
   FileUtils.mkdir_p(saves)
   width = Integer(ENV.fetch("COLUMNS", "80"))
   height = RingmailPlugin.line_mode? ? nil : Integer(ENV.fetch("LINES", "24"))
-  exit Relay.new(width).run(dfrotz_command(game, width, height, saves), chdir: saves)
+  exit Relay.new(width, help:).run(dfrotz_command(game, width, height, saves), chdir: saves)
 end

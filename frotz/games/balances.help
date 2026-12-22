@@ -1,0 +1,17 @@
+SAVE       keep your place
+RESTORE    load a saved game
+RESTART    begin again
+QUIT       leave the game
+
+N S E W NE NW SE SW UP DOWN IN OUT
+LOOK (L)  EXAMINE (X)  READ
+INVENTORY (I)  TAKE  DROP  PUT
+OPEN  CLOSE  SEARCH  PUSH  PULL
+ASK  GIVE  BUY  WAIT (Z)
+
+SPELLS     the ones you know
+LEARN      memorize a spell
+CAST       cast a spell
+
+AGAIN (G)  UNDO  SCORE
+Try: LEARN FROTZ

@@ -1,0 +1,16 @@
+SAVE       keep your place
+RESTORE    load a saved game
+RESTART    begin again
+QUIT       leave the game
+HELP       the game's own help
+
+N S E W NE NW SE SW UP DOWN IN OUT
+LOOK (L)  EXAMINE (X)  READ
+INVENTORY (I)  TAKE  DROP  PUT
+OPEN  CLOSE  UNLOCK  FILL  WAVE
+TURN  THROW  ATTACK  EAT  DRINK
+WAIT (Z)
+
+AGAIN (G)  UNDO  SCORE  PLACES
+BRIEF  VERBOSE
+Try: TURN ON THE LAMP
