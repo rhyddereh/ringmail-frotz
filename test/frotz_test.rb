@@ -29,11 +29,41 @@ class FrotzTest < Minitest::Test
 
   def test_a_story_starts_on_a_cleared_screen
     game = nil
-    output, = capture_io { game = Picker.new(nil).choose(["/g/zork1.z3"]) }
+    output = typing("\r") { game = Picker.new(nil).choose(["/g/zork1.z3"]) }
 
     assert_equal "/g/zork1.z3", game
-    assert_equal "\e[2J\e[H", output
+    assert output.end_with?("\e[2J\e[H")
   end
+
+  # ringmail#539: the page before a game.
+  def test_q_on_the_page_before_a_game_goes_back
+    typing("q") { assert_nil Picker.new(nil).choose(["/g/zork1.z3"]) }
+    typing("x\e") { refute_predicate BeforeYouPlay.new("/g/zork1.z3", "ctrl-x"), :play? } # x does nothing
+  end
+
+  def test_the_page_before_a_game_says_how_to_save_and_leave
+    text = page_text("/g/zork1.z3", 80)
+
+    assert_includes text, "SAVE keeps your place"
+    assert_includes text, "So does CTRL+X then Q, at once, but it doesn't save."
+  end
+
+  def test_the_page_before_a_game_has_the_sysops_note
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "map.txt"), "Map\n\nThis game draws a map,\nwhich can't show here.\n\nSorry!\n")
+
+      assert_match(/This game draws a map, which can't show here\..*Sorry!/, page_text(File.join(dir, "map.z5"), 80))
+    end
+    games.each { |game| assert_empty note(game) }
+  end
+
+  def test_the_page_before_a_game_fits_the_narrowest_screen
+    page("/g/zork1.z3", 22).lines.grep(String).each { |line| assert_operator line.length, :<=, 18 }
+  end
+
+  def page(game, width) = BeforeYouPlay.new(game, "ctrl-x").tap { |page| page.instance_variable_set(:@width, width) }
+
+  def page_text(game, width) = page(game, width).lines.grep(String).join(" ")
 
   def test_dfrotz_runs_with_x_restricted_to_the_callers_saves
     command = dfrotz_command("/g/zork1.z3", 40, nil, "/s/7")
@@ -113,15 +143,19 @@ class FrotzTest < Minitest::Test
   end
 
   # What showing +game+'s commands writes, closed with a key.
-  def popover_shown(game)
+  def popover_shown(game) = typing(" ") { CommandHelp.new(game).show }
+
+  # What the block writes with +keys+ typed at it.
+  def typing(keys, &)
     typed = $stdin
     reader, writer = IO.pipe
-    writer.write(" ")
+    writer.write(keys)
+    writer.close # so a screen that waits for more fails rather than hangs
     $stdin = reader
-    capture_io { CommandHelp.new(game).show }.first
+    capture_io(&).first
   ensure
     $stdin = typed
-    [reader, writer].each(&:close)
+    reader.close
   end
 
   def test_every_shipped_game_has_commands_that_fit_a_c64_in_one_piece

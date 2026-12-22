@@ -48,6 +48,10 @@ dfrotz shows no status line, so the score and moves never sit at the top
 of the screen; `score` tells you. `x`, `g` and `z` (examine, again,
 wait) work in the Zorks too: the plugin runs dfrotz with `-x`.
 
+Before a game starts, a page says how to talk to it, that `save` and
+`restore` keep a place between calls, and that the stop key leaves
+without saving. RETURN plays; Q goes back to the list.
+
 `?` at a game's prompt opens that game's commands in a popover over the
 story - how to save, restore and quit, and its common words - and costs
 no move. So does `help`, in a game with no HELP of its own.
@@ -80,6 +84,10 @@ To add a game, put its story file (`.z3`, `.z4`, `.z5` or `.z8`) in
 `frotz/games/` - only ones you may share: the
 [Interactive Fiction Archive](https://www.ifarchive.org/) has many free
 ones. Give it a `.txt` beside it whose first line is its name on the list.
+Anything after that line is a note for callers, shown on the page before
+the game (a blank line starts a new paragraph): say so there if a game
+needs a status line or a map at the top of the screen, which dfrotz
+doesn't show.
 
 What `?` shows for a game is `games/<name>.help` beside it: plain text,
 at most 34 columns and 18 lines so a C64 shows it in one piece, with the
@@ -135,6 +143,11 @@ Decided by rhyddereh; each line says why where it isn't obvious.
   abort when the game ends. Zork takes a long command as several short
   ones, so nothing needs the full line. Staying on the packaged dfrotz
   keeps installing to one apt command.
+- A page before each game says how to save and leave (ringmail#539):
+  someone new to text adventures found out that the stop key doesn't
+  save by losing their game. It shows every time, not only the first:
+  it's one key, and callers come back to a game weeks later. The game's
+  own commands stay on `?`.
 - `?` opens a game's commands, asked for by rhyddereh (2026-12-22). It's
   a typed line, not a key of its own, because the caller types whole
   lines to dfrotz, on every kind of terminal. Each game has its own

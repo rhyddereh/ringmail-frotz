@@ -71,6 +71,10 @@ def fit_typed(line, room)
   "#{cut.empty? ? text[0, room] : cut}\n"
 end
 
+# Runs the block reading keys as they're pressed: a caller types whole
+# lines to a game, but the screens around it read keys.
+def reading_keys(&) = $stdin.tty? ? $stdin.raw(&) : yield
+
 # A game's commands in a popover over the story, when the caller types ?
 # at the game's prompt - or HELP, unless the game has a HELP of its own.
 # The commands are in games/<name>.help beside the story file, each
@@ -113,11 +117,6 @@ class CommandHelp
     @height, @width = window_size if $stdout.tty? && !RingmailPlugin.line_mode?
     reading_keys { popover(@commands.chomp, title: @title) }
   end
-
-  private
-
-  # The caller types whole lines to the game, but a popover reads keys.
-  def reading_keys(&) = $stdin.tty? ? $stdin.raw(&) : yield
 end
 
 # Stands between the caller and dfrotz: shows the caller what the game
@@ -191,22 +190,92 @@ class Relay
   end
 end
 
-# Picks the game: the only one, or one from a list (nil if they chose none).
+# The sysop's note for +game+: what games/<name>.txt says after its first
+# line (its title), or "" - for a game that needs more said than the page
+# before it does (BeforeYouPlay).
+def note(game)
+  file = game.sub(/\.z\d\z/, ".txt")
+  File.exist?(file) ? File.readlines(file, chomp: true).drop(1).join("\n").strip : ""
+end
+
+# The page between picking a game and playing it: how to talk to a text
+# adventure, keep a place and leave. Someone new to them otherwise finds
+# out that the stop key doesn't save by losing their game.
+class BeforeYouPlay
+  include RingmailPlugin::Screens
+
+  # The keys that start the game: RETURN as each keyboard sends it.
+  PLAY = ["\r", "\n"].freeze
+
+  # The keys that go back.
+  BACK = ["Q", "\e"].freeze
+
+  def initialize(game, stop_key)
+    @game = game
+    @stop_key = stop_key.to_s.upcase.sub("CTRL-", "CTRL+")
+    @width = Integer(ENV.fetch("COLUMNS", "80"))
+    @height = Integer(ENV.fetch("LINES", "24"))
+  end
+
+  # Shows the page; whether they go on to play. Any other key leaves it up.
+  def play?
+    loop do
+      pressed = menu(short_title(@game), lines)
+      return true if PLAY.include?(pressed)
+      return false if BACK.include?(pressed)
+    end
+  end
+
+  # The page's lines, with a blank one between paragraphs.
+  def lines
+    text = paragraphs.flat_map { |paragraph| [*RingmailPlugin.wrap(paragraph, @width - 4), ""] }
+    [*text, [RingmailPlugin::Look.key(key_name(:enter)), [" - Play", :text]], "Q - Back"]
+  end
+
+  private
+
+  def paragraphs
+    ["Type what to do in plain words, then #{key_name(:enter)}: LOOK, TAKE LAMP, OPEN DOOR.",
+     "SAVE keeps your place under a name you give it, and RESTORE brings it back, on another call too. " \
+     "Your saves are yours alone. Save often!",
+     leaving, *note(@game).split(/\n{2,}/)]
+  end
+
+  def leaving
+    return "QUIT leaves the game." if @stop_key.empty?
+
+    "QUIT leaves the game. So does #{@stop_key} then Q, at once, but it doesn't save."
+  end
+end
+
+# Picks the game: the only one, or one from a list, then its page
+# (BeforeYouPlay), where Q goes back to the list; nil if they chose none.
 # Clears the screen once there's a game, so the story starts on a clean
 # one rather than under the menu or the list (rhyddereh, 2026-12-07).
 class Picker
   include RingmailPlugin::Screens
 
-  def initialize(ringmail)
+  def initialize(ringmail, stop_key = nil)
     @ringmail = ringmail
+    @stop_key = stop_key
     @width = Integer(ENV.fetch("COLUMNS", "80"))
     @height = Integer(ENV.fetch("LINES", "24"))
   end
 
   def choose(games)
-    game = games.size == 1 ? games.first : $stdin.raw { pick("Interactive fiction", games) { |each| title(each) } }
+    game = reading_keys { chosen(games) }
     clear if game
     game
+  end
+
+  private
+
+  def chosen(games)
+    loop do
+      game = games.size == 1 ? games.first : pick("Interactive fiction", games) { |each| title(each) }
+      return game if game.nil? || BeforeYouPlay.new(game, @stop_key).play?
+      return if games.size == 1
+    end
   end
 end
 
@@ -222,7 +291,7 @@ if __FILE__ == $PROGRAM_NAME
     $stdin.raw { $stdin.getc }
     exit 0
   end
-  game = Picker.new(ringmail).choose(games) or exit 0
+  game = Picker.new(ringmail, RingmailPlugin.session_info.dig("terminal", "stop_key")).choose(games) or exit 0
   ringmail.set_activity("Playing #{title(game).sub(" (WIP)", "")}")
   help = CommandHelp.new(game)
   $stdout.write(help.hint)
