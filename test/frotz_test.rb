@@ -6,12 +6,14 @@ require "test_helper"
 # how it runs dfrotz. These run where Frotz isn't installed too.
 class FrotzTest < Minitest::Test
   def test_the_shipped_games_in_file_order
-    assert_equal(%w[lobby.z5 zork1.z3 zork2.z3 zork3.z3], games.map { |game| File.basename(game) })
+    assert_equal(%w[advent.z5 balances.z5 lobby.z5 toyshop.z5 zork1.z3 zork2.z3 zork3.z3],
+                 games.map { |game| File.basename(game) })
   end
 
   def test_a_games_title_is_the_first_line_of_its_note
-    assert_equal(["Lobby", "Zork I: The Great Underground Empire", "Zork II: The Wizard of Frobozz",
-                  "Zork III: The Dungeon Master"], games.map { |game| title(game) })
+    assert_equal(["Adventure (WIP): Colossal Cave", "Balances (WIP): a spell tale", "Lobby",
+                  "The Magic Toyshop (WIP): puzzles", "Zork I: The Great Underground Empire",
+                  "Zork II: The Wizard of Frobozz", "Zork III: The Dungeon Master"], games.map { |game| title(game) })
   end
 
   def test_without_a_note_the_title_keeps_the_file_names_own_capitals
@@ -36,8 +38,8 @@ class FrotzTest < Minitest::Test
   def test_dfrotz_runs_with_x_restricted_to_the_callers_saves
     command = dfrotz_command("/g/zork1.z3", 40, nil, "/s/7")
 
-    assert_equal [DFROTZ, "-q", "-x", "-w", "40", "-m", "-R", "/s/7", "/g/zork1.z3"], command
-    assert_equal %w[-h 24], dfrotz_command("/g/zork1.z3", 80, 24, "/s/7")[5, 2]
+    assert_equal [DFROTZ, "-q", "-x", "-Z", "0", "-w", "40", "-m", "-R", "/s/7", "/g/zork1.z3"], command
+    assert_equal %w[-h 24], dfrotz_command("/g/zork1.z3", 80, 24, "/s/7")[7, 2]
   end
 
   def test_a_typed_line_too_long_for_the_screen_is_cut_at_a_word
@@ -112,6 +114,17 @@ class FrotzGamesTest < Minitest::Test
     { "zork2.z3" => "ZORK II", "zork3.z3" => "ZORK III" }.each do |name, banner|
       play(name, %w[look quit y]) do |output|
         assert_includes output, banner
+        assert_fits_40_columns(output)
+      end
+    end
+  end
+
+  def test_adventure_balances_and_the_magic_toyshop_start
+    { "advent.z5" => "small brick building", "balances.z5" => "BALANCES|Balances",
+      "toyshop.z5" => "Gareth Rees" }.each do |name, text|
+      play(name, %w[look quit yes]) do |output|
+        assert_match(/#{text}/, output)
+        refute_includes output, "Warning:", "#{name}: dfrotz's warnings stay off the screen"
         assert_fits_40_columns(output)
       end
     end

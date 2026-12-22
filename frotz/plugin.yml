@@ -5,7 +5,8 @@
 # Infocom-style games in Frotz (dfrotz, its plain-text interpreter), for
 # every kind of caller - a line at a time, so it works in line mode and
 # on a C64's 40 columns alike. Saved games are kept per account. Ships
-# with Zork I-III and one small game written for Ringmail; put other
+# with Zork I-III, Adventure, Balances, The Magic Toyshop and one small
+# game written for Ringmail; put other
 # freely distributable story files (.z3, .z4, .z5, .z8) in games/ (see
 # the README).
 name: Interactive fiction

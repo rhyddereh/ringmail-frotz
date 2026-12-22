@@ -45,10 +45,12 @@ end
 # answer), keeping files to +saves+: restricted to that folder (-R), so a
 # story can't read or write anywhere else. -x lets Infocom's own games
 # take x, g and z (examine, again, wait), which they don't know without
-# it; newer games know them already.
+# it; newer games know them already. -Z 0 keeps dfrotz's warnings about a
+# story's own small mistakes off the screen: older games make harmless
+# ones (The Magic Toyshop's first room does), and a caller can't fix them.
 def dfrotz_command(game, width, height, saves)
   paging = height ? ["-h", height.to_s] : ["-m"]
-  [DFROTZ, "-q", "-x", "-w", width.to_s, *paging, "-R", saves, game]
+  [DFROTZ, "-q", "-x", "-Z", "0", "-w", width.to_s, *paging, "-R", saves, game]
 end
 
 # +line+ as typed, cut to fit +room+ columns, at a word where there is

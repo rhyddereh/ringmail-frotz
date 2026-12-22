@@ -2,7 +2,7 @@
 
 require "test_helper"
 
-# Plays Zork I, II and III to the end in dfrotz, as a caller would through
+# Plays the Zorks, Adventure and Balances to the end in dfrotz, as a caller would through
 # the plugin (40 columns, a line at a time), from a published walkthrough -
 # saving partway, hanging up, and restoring on a second call. It needs
 # the walkthroughs, which aren't ours to ship, so it runs only on request:
@@ -22,7 +22,9 @@ class PlaythroughTest < Minitest::Test
                  ending: ['The ultimate adventure concludes in "Zork III',
                           "Your score would be 400 (total of 400 points)"] },
     "zork3" => { seeds: [0, 0], save_after: 150,
-                 ending: ["completed your quest in ZORK", "Your potential is 7 of a possible 7"] }
+                 ending: ["completed your quest in ZORK", "Your potential is 7 of a possible 7"] },
+    "advent" => { seeds: [1, 1], save_after: 200, ending: ["you scored 350 out of a possible 350"] },
+    "balances" => { seeds: [0, 2], save_after: 40, ending: ["scored 50 out of a possible 51"] }
   }.freeze
 
   def setup
@@ -38,7 +40,7 @@ class PlaythroughTest < Minitest::Test
   # One call: dfrotz on +name+ with +seed+ and +commands+ typed, through
   # the plugin's Relay as a caller's lines go; the output back.
   def call(name, seed, commands, saves)
-    game = games.find { |path| File.basename(path, ".z3") == name }
+    game = games.find { |path| File.basename(path, ".*") == name }
     command = dfrotz_command(game, 40, nil, saves).insert(1, "-s", seed.to_s)
     output = StringIO.new
     ended = Relay.new(40).run(command, chdir: saves, input: StringIO.new("#{commands.join("\n")}\n"), output:)
