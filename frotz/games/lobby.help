@@ -1,0 +1,10 @@
+SAVE       keep your place
+RESTORE    load a saved game
+RESTART    begin again
+QUIT       leave the game
+
+NORTH (N)  SOUTH (S)
+LOOK (L)  EXAMINE (X)
+TAKE  DROP  INVENTORY (I)
+WAIT (Z)  UNDO  AGAIN (G)
+Try: EXAMINE TERMINAL

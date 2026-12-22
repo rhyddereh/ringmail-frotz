@@ -48,6 +48,10 @@ dfrotz shows no status line, so the score and moves never sit at the top
 of the screen; `score` tells you. `x`, `g` and `z` (examine, again,
 wait) work in the Zorks too: the plugin runs dfrotz with `-x`.
 
+`?` at a game's prompt opens that game's commands in a popover over the
+story - how to save, restore and quit, and its common words - and costs
+no move. So does `help`, in a game with no HELP of its own.
+
 ## Install it on a BBS
 
 1. Install Frotz: `sudo apt install frotz`. Until dfrotz is installed,
@@ -76,6 +80,12 @@ To add a game, put its story file (`.z3`, `.z4`, `.z5` or `.z8`) in
 `frotz/games/` - only ones you may share: the
 [Interactive Fiction Archive](https://www.ifarchive.org/) has many free
 ones. Give it a `.txt` beside it whose first line is its name on the list.
+
+What `?` shows for a game is `games/<name>.help` beside it: plain text,
+at most 34 columns and 18 lines so a C64 shows it in one piece, with the
+game's words in capitals. List HELP at the start of a line if the game
+has its own, and `help` then goes to the game. A game without the file
+gets a short list of words nearly every game knows.
 
 ## Working on it
 
@@ -125,6 +135,12 @@ Decided by rhyddereh; each line says why where it isn't obvious.
   abort when the game ends. Zork takes a long command as several short
   ones, so nothing needs the full line. Staying on the packaged dfrotz
   keeps installing to one apt command.
+- `?` opens a game's commands, asked for by rhyddereh (2026-12-22). It's
+  a typed line, not a key of its own, because the caller types whole
+  lines to dfrotz, on every kind of terminal. Each game has its own
+  list, as they differ (the Zorks don't know UNDO), and the tests type
+  every word on it to that game. The lists leave out words that give a
+  puzzle away.
 - A caller's saved games go when a sysop deletes their account
   (`frotz/forget`, the `on_caller_deleted` hook), as everything else
   Ringmail keeps for them does (#9). Folders of callers deleted before

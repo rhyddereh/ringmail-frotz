@@ -60,6 +60,79 @@ class FrotzTest < Minitest::Test
     end
   end
 
+  # Help that's asked for with ? or help, and counts how often it's shown.
+  class CountedHelp < CommandHelp
+    attr_reader :shown
+
+    def show = @shown = @shown.to_i + 1
+  end
+
+  # +typed+ sent to a stand-in game that says back each line it gets;
+  # what the caller saw.
+  def relay(typed, help, prompt: ">")
+    echo = "printf '#{prompt}'; while read -r line; do echo \"got $line\"; printf '#{prompt}'; done"
+    output = StringIO.new
+    Dir.mktmpdir do |dir|
+      Relay.new(40, help:).run(["sh", "-c", echo], chdir: dir, input: StringIO.new(typed), output:)
+    end
+    output.string
+  end
+
+  def test_a_question_mark_shows_the_commands_and_never_reaches_the_game
+    help = CountedHelp.new("/g/other.z5")
+
+    assert_equal ">\n>got look\n>", relay("?\nlook\n", help)
+    assert_equal 1, help.shown
+  end
+
+  # Such as the file name a saved game asks for.
+  def test_a_question_mark_away_from_the_games_prompt_goes_to_the_game
+    help = CountedHelp.new("/g/other.z5")
+
+    assert_equal "Name: got ?\nName: ", relay("?\n", help, prompt: "Name: ")
+    assert_nil help.shown
+  end
+
+  def test_help_opens_the_commands_unless_the_game_has_its_own
+    own = games.reject { |game| CommandHelp.new(game).asked?("help\n") }
+
+    assert_equal(%w[advent.z5 toyshop.z5], own.map { |game| File.basename(game) })
+    assert(games.all? { |game| CommandHelp.new(game).asked?(" ? \r\n") })
+    refute CommandHelp.new("/g/other.z5").asked?("HELP\n"), "nobody has checked whether that game has one"
+    assert CommandHelp.new(games.last).asked?("HELP\n")
+  end
+
+  def test_the_commands_show_in_a_popover_named_for_the_game
+    zork = games.find { |game| File.basename(game) == "zork1.z3" }
+    output = popover_shown(zork)
+
+    assert_includes output, "Zork I"
+    refute_includes output, "Great Underground"
+    assert_match(/RESTORE +load a saved game/, output)
+    assert_includes popover_shown("/g/other.z5"), "Most games know these:"
+  end
+
+  # What showing +game+'s commands writes, closed with a key.
+  def popover_shown(game)
+    typed = $stdin
+    reader, writer = IO.pipe
+    writer.write(" ")
+    $stdin = reader
+    capture_io { CommandHelp.new(game).show }.first
+  ensure
+    $stdin = typed
+    [reader, writer].each(&:close)
+  end
+
+  def test_every_shipped_game_has_commands_that_fit_a_c64_in_one_piece
+    games.each do |game|
+      lines = File.readlines(game.sub(/\.z\d\z/, ".help"), chomp: true)
+
+      assert_operator lines.map(&:length).max, :<=, RingmailPlugin::Popover.width, game
+      assert_operator lines.size, :<=, 18, game
+    end
+  end
+
   # The pick list and the "isn't set up" screen both read keys in
   # $stdin.raw, which only io/console adds to IO - checked in a Ruby of
   # its own, as the tests' process may have it already (Ringmail #354).
@@ -126,6 +199,23 @@ class FrotzGamesTest < Minitest::Test
         assert_match(/#{text}/, output)
         refute_includes output, "Warning:", "#{name}: dfrotz's warnings stay off the screen"
         assert_fits_40_columns(output)
+      end
+    end
+  end
+
+  # What a game says to a word it doesn't know: Infocom's, then Inform's.
+  UNKNOWN = /don't know the word|no verb in that sentence|not a verb I recogni[sz]e/
+
+  # Each word in capitals in a game's .help file, typed on its own, and
+  # the example after "Try:" as it stands.
+  def test_the_games_know_every_command_their_help_lists
+    games.each do |game|
+      text = File.read(game.sub(/\.z\d\z/, ".help"))
+      example = text[/^Try: (.+)/, 1]
+      [*text.sub(/^Try:.*/, "").scan(/\b[A-Z]+\b/), example].each do |command|
+        play(File.basename(game), [command]) do |output|
+          refute_match UNKNOWN, output, "#{File.basename(game)}: #{command}"
+        end
       end
     end
   end

@@ -1,0 +1,16 @@
+SAVE       keep your place
+RESTORE    load a saved game
+RESTART    begin again
+QUIT       leave the game
+HELP       about the game
+
+N S E W NE NW SE SW UP DOWN IN OUT
+LOOK (L)  EXAMINE (X)  READ
+INVENTORY (I)  TAKE  DROP  PUT
+OPEN  CLOSE  PUSH  PULL  TURN
+ASK  TELL  GIVE  PLAY  WAIT (Z)
+
+PLAIN      drawings off
+PRETTY     drawings on
+AGAIN (G)  UNDO  SCORE
+Try: ASK CATHARINE ABOUT TOYS
