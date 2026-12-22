@@ -1,0 +1,21 @@
+advent.z5 (Adventure, release 9, serial 060321) and balances.z5
+(Balances, release 5, serial 961216) are two of the example games of
+Inform, by Graham Nelson, as the Interactive Fiction Archive has them:
+
+- https://www.ifarchive.org/if-archive/games/zcode/Advent.z5
+- https://www.ifarchive.org/if-archive/games/zcode/Balances.z5
+
+Adventure is Will Crowther's (1976) and Don Woods' (1977), reconstructed
+by Donald Ekman, David M. Baggett (1993) and Graham Nelson (1994).
+
+Their terms, from the Inform Designer's Manual, 4th edition:
+
+Copyright on Inform, the program and its source code, its example games
+and documentation (including this book) is retained by Graham Nelson, who
+asserts the moral right to be identified as the author under the
+Copyrights, Designs and Patents Act 1988. Having said this, I am happy
+for it to be freely distributed to anybody who wants a copy, provided
+that: (a) distributed copies are not substantially different from those
+archived by the author, (b) this and other copyright messages are always
+retained in full, and (c) no profit is involved. (Exceptions to these
+rules must be negotiated directly with the author.)

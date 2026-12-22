@@ -17,6 +17,9 @@ and moved here so game files stay out of Ringmail's own history.
 | Zork I: The Great Underground Empire | `zork1.z3` | Infocom; MIT License, Microsoft, 2025 |
 | Zork II: The Wizard of Frobozz | `zork2.z3` | Infocom; MIT License, Microsoft, 2025 |
 | Zork III: The Dungeon Master | `zork3.z3` | Infocom; MIT License, Microsoft, 2025 |
+| Adventure (Colossal Cave) | `advent.z5` | Will Crowther and Don Woods; Graham Nelson's Inform version, free to share at no profit |
+| Balances | `balances.z5` | Graham Nelson, free to share at no profit |
+| The Magic Toyshop | `toyshop.z5` | Gareth Rees, 1995; GPL 2 or later (`toyshop.inf` is its source) |
 | The Lobby | `lobby.z5` | Written for Ringmail; copy it freely (`lobby.inf` is its source) |
 
 Microsoft released Zork I, II and III under the MIT License on
@@ -28,6 +31,14 @@ development builds, not the releases that were sold, so a rare bug is
 possible. [frotz/games/zork-LICENSE.txt](frotz/games/zork-LICENSE.txt)
 has the license text and the exact commits they came from. The license
 doesn't cover trademarks, box art, manuals or feelies, so none are here.
+
+Adventure and Balances are example games of Inform, shared under the
+terms in its manual
+([advent-balances-LICENSE.txt](frotz/games/advent-balances-LICENSE.txt)):
+unchanged, with their copyright messages, and with no profit involved. A
+BBS that charges its callers should take those two out.
+[toyshop-LICENSE.txt](frotz/games/toyshop-LICENSE.txt) has The Magic
+Toyshop's license. All three are the Interactive Fiction Archive's files.
 
 With more than one game, callers pick from a list. A game's name on the
 list is the first line of `games/<name>.txt` beside it when there is
@@ -77,8 +88,8 @@ The tests use a Ringmail checkout beside this one (or `RINGMAIL_LIB` set
 to its `lib/`); the ones that play the games skip where Frotz isn't
 installed. See [AGENTS.md](AGENTS.md) for the conventions.
 
-`bundle exec rake playthrough` plays Zork I, II and III to the end at
-40 columns through the plugin's relay (so long commands are cut, as a
+`bundle exec rake playthrough` plays Zork I, II and III, Adventure and
+Balances to the end at 40 columns through the plugin's relay (so long commands are cut, as a
 caller's are), saving partway and restoring on a second call, from the
 walkthroughs in [Jericho](https://github.com/microsoft/jericho)
 (Microsoft Research, GPL v2; adapted from J. Gunness's solutions on the
@@ -100,6 +111,12 @@ Decided by rhyddereh; each line says why where it isn't obvious.
   off when he has. It goes straight after the game's short name ("Zork I
   (WIP): ...") so it still shows when a 40-column list cuts the rest.
   Zork I-III passed on 2026-12-07.
+- Games join only with terms that say they may be shared, from the game
+  or its author, not just because they're free to download: so
+  Adventure, Balances and The Magic Toyshop (2026-12-22), and not some
+  better-known ones whose terms we couldn't find. All Things Devours is
+  in the public domain but left out: it's a race against a clock that
+  only its status line shows, and dfrotz shows none.
 - A story starts on a cleared screen, not under the menu or the pick
   list (rhyddereh, 2026-12-07).
 - The plugin stands between the caller and dfrotz and cuts a typed line
