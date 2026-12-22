@@ -234,11 +234,13 @@ class BeforeYouPlay
 
   private
 
+  # The note may be wrapped by hand, at any width: each of its paragraphs
+  # is one line here, for #lines to wrap to the screen's.
   def paragraphs
     ["Type what to do in plain words, then #{key_name(:enter)}: LOOK, TAKE LAMP, OPEN DOOR.",
      "SAVE keeps your place under a name you give it, and RESTORE brings it back, on another call too. " \
      "Your saves are yours alone. Save often!",
-     leaving, *note(@game).split(/\n{2,}/)]
+     leaving, *note(@game).split(/\n{2,}/).map { |paragraph| paragraph.tr("\n", " ") }]
   end
 
   def leaving

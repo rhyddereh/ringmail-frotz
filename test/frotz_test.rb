@@ -57,6 +57,18 @@ class FrotzTest < Minitest::Test
     games.each { |game| assert_empty note(game) }
   end
 
+  # ringmail#1217: a note wrapped by hand has its lines laid out again.
+  def test_a_note_wrapped_by_hand_is_wrapped_for_the_screen
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "map.txt"), "Map\nThis game draws a map at the top of the\n" \
+                                            "screen, which plain text cannot show\nhere.\n\nSorry!\n")
+      lines = page(File.join(dir, "map.z5"), 40).lines.grep(String)
+
+      assert_equal ["This game draws a map at the top of", "the screen, which plain text cannot", "show here.", "",
+                    "Sorry!", ""], lines[lines.index { |line| line.start_with?("This game") }, 6]
+    end
+  end
+
   def test_the_page_before_a_game_fits_the_narrowest_screen
     page("/g/zork1.z3", 22).lines.grep(String).each { |line| assert_operator line.length, :<=, 18 }
   end
