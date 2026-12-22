@@ -108,5 +108,10 @@ Decided by rhyddereh; each line says why where it isn't obvious.
   abort when the game ends. Zork takes a long command as several short
   ones, so nothing needs the full line. Staying on the packaged dfrotz
   keeps installing to one apt command.
+- A caller's saved games go when a sysop deletes their account
+  (`frotz/forget`, the `on_caller_deleted` hook), as everything else
+  Ringmail keeps for them does (#9). Folders of callers deleted before
+  the plugin had the hook stay in `frotz/saves/`, named by account
+  number, for the sysop to remove.
 - No top-ten list: each game keeps its own score, which no list could
   compare.
