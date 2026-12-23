@@ -20,6 +20,6 @@ on_caller_deleted: ./forget # removes a deleted caller's folder
 toplist: false      # each game keeps its own score, which no list can compare
 
 # The plugin protocols it works with: from the first that takes a range
-# here, past 0.98, which breaks plugins (ringmail#431) but nothing this
-# one uses.
-protocol: ">= 0.97.2, < 0.99"
+# here, past 0.98 and 0.99, which break plugins (ringmail#431, #646) but
+# nothing this one uses.
+protocol: ">= 0.97.2, < 0.100"
