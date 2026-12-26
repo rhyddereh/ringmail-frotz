@@ -56,7 +56,26 @@ without saving. RETURN plays; Q goes back to the list.
 story - how to save, restore and quit, and its common words - and costs
 no move. So does `help`, in a game with no HELP of its own.
 
+### On the main menu by name
+
+The plugin has one line on the menu, "Interactive fiction", but each game
+that comes with it can be opened by name too. The menu's search (`/`)
+finds them, and a sysop can put one on the main menu's Play now, in
+`menu.yml`:
+
+```yaml
+recommended: [frotz:zork1]
+```
+
+The names are `advent`, `balances`, `lobby`, `toyshop`, `zork1`, `zork2`
+and `zork3`. Opened that way, a game still has its page first and the same
+saved games, and leaving it goes back to the BBS's menu, not to the list.
+If its story file is gone from `games/`, the list opens instead.
+
 ## Install it on a BBS
+
+It needs a Ringmail with plugin protocol 0.99.7 or later: update Ringmail
+first.
 
 1. Install Frotz: `sudo apt install frotz`. Until dfrotz is installed,
    Ringmail leaves the plugin out of the menu and tells the sysop why.
@@ -88,6 +107,11 @@ Anything after that line is a note for callers, shown on the page before
 the game (a blank line starts a new paragraph): say so there if a game
 needs a status line or a map at the top of the screen, which dfrotz
 doesn't show.
+
+To have it found by name as the shipped ones are, add an entry to
+`frotz/plugin.yml` like theirs, with the story file's name (without its
+ending) in `args`, and restart Ringmail. On your own BBS that's a change
+in the checkout, which `git pull` may ask you to sort out.
 
 What `?` shows for a game is `games/<name>.help` beside it: plain text,
 at most 34 columns and 18 lines so a C64 shows it in one piece, with the
@@ -161,3 +185,7 @@ Decided by rhyddereh; each line says why where it isn't obvious.
   number, for the sysop to remove.
 - No top-ten list: each game keeps its own score, which no list could
   compare.
+- Each shipped game has a menu entry of its own that the menu doesn't
+  list (#17), so that Zork can go on Play now (rhyddereh, 2026-12-26) and
+  the search finds the games by name. Leaving one goes back to the menu
+  the caller came from. Runs all count as Interactive fiction's.

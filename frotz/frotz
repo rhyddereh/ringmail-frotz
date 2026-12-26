@@ -3,7 +3,8 @@
 
 # Runs a Z-machine story in dfrotz, Frotz's plain-text interpreter, for
 # the caller: picks one of the games in games/ (straight in, if there's
-# one), then runs dfrotz between them and the caller (Relay), at the
+# one, or if a menu entry names it: "frotz zork1", see entries: in
+# plugin.yml), then runs dfrotz between them and the caller (Relay), at the
 # caller's width, with their own folder for saved games - so a game saved
 # on one call restores on the next, and no one else's saves are in reach.
 require "fileutils"
@@ -26,6 +27,15 @@ SAVES = ENV.fetch("RINGMAIL_FROTZ_SAVES") { File.join(__dir__, "saves") }
 # The story files offered, in file name order (Dir sorts them): the
 # Z-machine versions dfrotz plays.
 def games(dir = GAMES_DIR) = Dir[File.join(dir, "*.z[3458]")]
+
+# The games to offer when the plugin is started for the one called +name+,
+# its story file's name without the ending ("zork1"): just that one, or
+# all of them when +name+ is nil or no game here has it. A name is only
+# compared with the games found, never made into a path.
+def games_named(name, all = games)
+  one = all.find { |game| File.basename(game, ".*") == name }
+  one ? [one] : all
+end
 
 # What callers see a game called: the first line of games/<name>.txt
 # beside it, when there is one ("Zork I: The Great Underground Empire"),
@@ -293,7 +303,8 @@ if __FILE__ == $PROGRAM_NAME
     $stdin.raw { $stdin.getc }
     exit 0
   end
-  game = Picker.new(ringmail, RingmailPlugin.session_info.dig("terminal", "stop_key")).choose(games) or exit 0
+  stop_key = RingmailPlugin.session_info.dig("terminal", "stop_key")
+  game = Picker.new(ringmail, stop_key).choose(games_named(ARGV.first)) or exit 0
   ringmail.set_activity("Playing #{title(game).sub(" (WIP)", "")}")
   help = CommandHelp.new(game)
   $stdout.write(help.hint)

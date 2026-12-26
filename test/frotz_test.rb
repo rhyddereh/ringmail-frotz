@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "yaml"
 
 # The plugin's own helpers: which games it offers, what it calls them and
 # how it runs dfrotz. These run where Frotz isn't installed too.
@@ -8,6 +9,27 @@ class FrotzTest < Minitest::Test
   def test_the_shipped_games_in_file_order
     assert_equal(%w[advent.z5 balances.z5 lobby.z5 toyshop.z5 zork1.z3 zork2.z3 zork3.z3],
                  games.map { |game| File.basename(game) })
+  end
+
+  # #17: a menu entry's own game.
+  def test_a_game_asked_for_by_name_is_the_only_one_offered
+    assert_equal(["zork1.z3"], games_named("zork1").map { |game| File.basename(game) })
+  end
+
+  def test_no_name_or_one_no_game_has_offers_them_all
+    [nil, "zork9", "../games/zork1", "zork1.z3", ""].each { |name| assert_equal games, games_named(name) }
+  end
+
+  def test_every_shipped_game_has_an_entry_the_menu_doesnt_list
+    entries = YAML.load_file(File.expand_path("../frotz/plugin.yml", __dir__))["entries"]
+    list = entries.delete("main")
+
+    assert_equal(games.map { |game| [File.basename(game, ".*"), title(game).sub(/:.*/, "")] },
+                 entries.map { |name, entry| [name, entry["title"]] })
+    entries.each do |name, entry|
+      assert_equal [[name], false, "main", ["menu"]], entry.values_at("args", "listed", "counts_as", "use")
+    end
+    refute list.key?("listed")
   end
 
   def test_a_games_title_is_the_first_line_of_its_note

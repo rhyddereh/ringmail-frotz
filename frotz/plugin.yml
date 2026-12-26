@@ -19,7 +19,25 @@ data: [saves]       # saved games, one folder per account
 on_caller_deleted: ./forget # removes a deleted caller's folder
 toplist: false      # each game keeps its own score, which no list can compare
 
-# The plugin protocols it works with: from the first that takes a range
-# here, past 0.98 to 0.100, which break plugins (ringmail#431, #646, #1357) but
+# The list of games, and each game that comes with the plugin, so a sysop
+# can put one on the main menu ("recommended: [frotz:zork1]" in menu.yml)
+# and the menu's search finds it by name. Only the list has a line on the
+# menu (listed: false for the rest). args is the story file's name without
+# its ending; a sysop's menu.yml may use an entry's name, so keep them.
+# A title is the game's short name, as games/<name>.txt has it (a test
+# checks).
+entries:
+  main:     { title: Interactive fiction, keywords: [text adventures, infocom] }
+  advent:   { title: Adventure (WIP), use: [menu], listed: false, args: [advent], counts_as: main, keywords: [colossal cave] }
+  balances: { title: Balances (WIP), use: [menu], listed: false, args: [balances], counts_as: main }
+  lobby:    { title: Lobby, use: [menu], listed: false, args: [lobby], counts_as: main }
+  toyshop:  { title: The Magic Toyshop (WIP), use: [menu], listed: false, args: [toyshop], counts_as: main }
+  zork1:    { title: Zork I, use: [menu], listed: false, args: [zork1], counts_as: main, keywords: [great underground empire] }
+  zork2:    { title: Zork II, use: [menu], listed: false, args: [zork2], counts_as: main, keywords: [wizard of frobozz] }
+  zork3:    { title: Zork III, use: [menu], listed: false, args: [zork3], counts_as: main, keywords: [dungeon master] }
+
+# The plugin protocols it works with: from the first that keeps an entry
+# off the menu (listed:, ringmail#1424), as an older Ringmail would list
+# every game there. Past 0.100, which breaks plugins (ringmail#1357) but
 # nothing this one uses.
-protocol: ">= 0.97.2, < 0.101"
+protocol: ">= 0.99.7, < 0.101"
