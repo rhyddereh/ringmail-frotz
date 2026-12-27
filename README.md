@@ -70,7 +70,7 @@ recommended: [frotz:zork1]
 The names are `advent`, `balances`, `lobby`, `toyshop`, `zork1`, `zork2`
 and `zork3`. Opened that way, a game still has its page first and the same
 saved games, and leaving it goes back to the BBS's menu, not to the list.
-If its story file is gone from `games/`, the list opens instead.
+If its story file is gone, the list opens instead.
 
 ## Install it on a BBS
 
@@ -99,21 +99,47 @@ still has the old example, this plugin replaces it (the sysop's own
 plugin wins over an example of the same name), so installing it before
 updating Ringmail keeps the games on the menu throughout.
 
-To add a game, put its story file (`.z3`, `.z4`, `.z5` or `.z8`) in
-`frotz/games/` - only ones you may share: the
-[Interactive Fiction Archive](https://www.ifarchive.org/) has many free
-ones. Give it a `.txt` beside it whose first line is its name on the list.
+### Add your own games
+
+Put their story files (`.z3`, `.z4`, `.z5` or `.z8`) in a folder of your
+own outside this checkout, one the account Ringmail runs as can read, and
+name it in Ringmail's `ringmail.yml`:
+
+```yaml
+plugins:
+  frotz:
+    args: --games ~/frotz-games
+```
+
+Restart Ringmail, and callers find them on the list with the games that
+come with the plugin. That needs a Ringmail with plugin protocol 0.99.9
+or later: an older one won't start with `plugins:` in its settings. A
+file you add to the folder after that is on the list the next time
+someone opens it.
+
+- Offer only games you may share: the
+  [Interactive Fiction Archive](https://www.ifarchive.org/) has many free
+  ones.
+- A game with the same name as one that comes with the plugin takes its
+  place: your `zork1.z5` is played instead of the `zork1.z3` here.
+- If you've been putting games in `frotz/games/`, move them out to your
+  folder, with their `.txt` and `.help` files. Saved games aren't touched.
+- Ringmail's backups don't hold your folder, only callers' saved games:
+  keep a copy of it yourself.
+- What can't be read - the folder, or a file in it - is passed over, and
+  Ringmail's log says so. Callers always get the games that come with the
+  plugin.
+
+Give each game a `.txt` beside it whose first line is its name on the list.
 Anything after that line is a note for callers, shown on the page before
 the game (a blank line starts a new paragraph): say so there if a game
 needs a status line or a map at the top of the screen, which dfrotz
 doesn't show.
 
-To have it found by name as the shipped ones are, add an entry to
-`frotz/plugin.yml` like theirs, with the story file's name (without its
-ending) in `args`, and restart Ringmail. On your own BBS that's a change
-in the checkout, which `git pull` may ask you to sort out.
+Only the games that come with the plugin can be opened by name (above):
+yours are on its list.
 
-What `?` shows for a game is `games/<name>.help` beside it: plain text,
+What `?` shows for a game is `<name>.help` beside it: plain text,
 at most 34 columns and 18 lines so a C64 shows it in one piece, with the
 game's words in capitals. List HELP at the start of a line if the game
 has its own, and `help` then goes to the game. A game without the file
@@ -183,6 +209,12 @@ Decided by rhyddereh; each line says why where it isn't obvious.
   Ringmail keeps for them does (#9). Folders of callers deleted before
   the plugin had the hook stay in `frotz/saves/`, named by account
   number, for the sysop to remove.
+- A sysop's own games live in a folder of theirs, named with `--games` in
+  `ringmail.yml` (ringmail#146), not in this checkout, where an update or
+  a fresh clone could get in their way. They're offered beside the
+  shipped ones, not in place of them, so new games that come with an
+  update still show; one of the same name wins, as the sysop put it there
+  on purpose.
 - No top-ten list: each game keeps its own score, which no list could
   compare.
 - Each shipped game has a menu entry of its own that the menu doesn't

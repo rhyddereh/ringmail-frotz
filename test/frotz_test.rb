@@ -32,6 +32,88 @@ class FrotzTest < Minitest::Test
     refute list.key?("listed")
   end
 
+  # ringmail#146: story files outside the checkout.
+  def test_the_sysops_folder_adds_games_and_replaces_a_shipped_one
+    own_folder("anchor.z8", "zork1.z5", "notes.txt") do |dir|
+      assert_equal(%w[advent.z5 anchor.z8 balances.z5 lobby.z5 toyshop.z5 zork1.z5 zork2.z3 zork3.z3],
+                   games(dir).map { |game| File.basename(game) })
+      assert_equal [File.join(dir, "zork1.z5")], games_named("zork1", games(dir))
+    end
+  end
+
+  def test_the_sysops_folder_comes_from_the_command_beside_an_entrys_game
+    assert_equal [File.join(Dir.home, "games"), "zork1"], asked_for(["--games", "~/games", "zork1"], log)
+    assert_equal [nil, nil], asked_for([], log)
+    assert_empty log.lines
+  end
+
+  # A mistake in the sysop's args: never costs the shipped games.
+  def test_a_mistake_in_the_option_is_logged_and_an_entrys_game_still_opens
+    assert_equal [nil, "zork1"], asked_for(["--gmaes", "~/games", "zork1"], log)
+    assert_equal [nil, "--games"], asked_for(["--games"], log)
+    assert_equal games, games_named("--games")
+    assert_equal ["args: in ringmail.yml can't be used (invalid option: --gmaes): no games but the shipped ones",
+                  "args: in ringmail.yml can't be used (missing argument: --games): no games but the shipped ones"],
+                 log.lines
+  end
+
+  def test_a_folder_that_isnt_there_leaves_the_shipped_games_and_says_so_in_the_log
+    assert_equal games, games_or_log("/no/such/folder", log)
+    assert_match(%r{\Ano games from --games /no/such/folder: No such file or directory}, log.lines.join("\n"))
+  end
+
+  # A folder in a file's place stands for one Ringmail's account can't
+  # read, as the tests may run as root, who can read them all.
+  def test_a_file_that_cant_be_read_costs_only_itself
+    own_folder("anchor.z8", "curses.z5") do |dir|
+      %w[anchor.txt anchor.help jigsaw.z8].each { |name| Dir.mkdir(File.join(dir, name)) }
+      found = games_or_log(dir, log)
+
+      assert_equal(%w[anchor.z8 curses.z5], (found - games).map { |game| File.basename(game) })
+      assert_equal ["Anchor", ""], [title(found[1]), note(found[1])]
+      assert_equal %w[anchor.help anchor.txt jigsaw.z8].map { |name| "can't read #{dir}/#{name}: passed over" },
+                   log.lines.sort
+    end
+  end
+
+  # As an old archive may unpack it. Not every system can hold such a name.
+  def test_a_name_that_isnt_utf_8_costs_only_that_file
+    Dir.mktmpdir do |dir|
+      FileUtils.touch(File.join(dir, "a.z8"))
+      ["caf\xE9.txt", "caf\xE9.z5"].each { |name| FileUtils.touch(File.join(dir, name)) }
+
+      assert_equal [File.join(dir, "a.z8")], games_or_log(dir, log) - games
+      assert_empty games - games_or_log(dir, log)
+      assert_equal ["the name of #{dir}/caf?.txt isn't UTF-8: passed over",
+                    "the name of #{dir}/caf?.z5 isn't UTF-8: passed over"], log.lines.uniq.sort
+    rescue Errno::EILSEQ
+      skip "this disk takes only UTF-8 names"
+    end
+  end
+
+  def test_the_hidden_files_a_mac_leaves_are_no_games
+    own_folder("anchor.z8", "._anchor.z8") { |dir| assert_equal games.size + 1, games(dir).size }
+  end
+
+  def test_a_note_in_another_character_set_still_shows
+    own_folder("anchor.z8") do |dir|
+      File.binwrite(File.join(dir, "anchor.txt"), "Caf\x82\nBy Ren\x82\n")
+      game = File.join(dir, "anchor.z8")
+
+      assert_equal ["Caf?", "By Ren?"], [title(game), note(game)]
+    end
+  end
+
+  # Stands for Ringmail, keeping what's logged.
+  def log = @log ||= Struct.new(:lines) { def write_log(line) = lines << line }.new([])
+
+  def own_folder(*files)
+    Dir.mktmpdir do |dir|
+      files.each { |file| File.write(File.join(dir, file), "") }
+      yield dir
+    end
+  end
+
   def test_a_games_title_is_the_first_line_of_its_note
     assert_equal(["Adventure (WIP): Colossal Cave", "Balances (WIP): a spell tale", "Lobby",
                   "The Magic Toyshop (WIP): puzzles", "Zork I: The Great Underground Empire",
