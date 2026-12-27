@@ -221,3 +221,19 @@ Decided by rhyddereh; each line says why where it isn't obvious.
   list (#17), so that Zork can go on Play now (rhyddereh, 2026-12-26) and
   the search finds the games by name. Leaving one goes back to the menu
   the caller came from. Runs all count as Interactive fiction's.
+
+## License
+
+The plugin is under the
+[GNU Affero General Public License v3.0](LICENSE).
+Running it as it comes needs nothing from you. If you change it and run
+it for your callers, make your changed code available to them - a public
+repository on GitHub is fine - and let callers find the link (a pinned
+post on your boards will do). That's a summary, not legal advice.
+
+The games are their authors', each under its own license, named above
+and beside it in `frotz/games/`.
+
+Ringmail's
+[CONTRIBUTING.md](https://github.com/rhyddereh/ringmail/blob/main/CONTRIBUTING.md)
+says how to send a change.
