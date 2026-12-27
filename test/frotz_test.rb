@@ -76,6 +76,21 @@ class FrotzTest < Minitest::Test
     end
   end
 
+  # As an old archive may unpack it. Not every system can hold such a name.
+  def test_a_name_that_isnt_utf_8_costs_only_that_file
+    Dir.mktmpdir do |dir|
+      FileUtils.touch(File.join(dir, "a.z8"))
+      ["caf\xE9.txt", "caf\xE9.z5"].each { |name| FileUtils.touch(File.join(dir, name)) }
+
+      assert_equal [File.join(dir, "a.z8")], games_or_log(dir, log) - games
+      assert_empty games - games_or_log(dir, log)
+      assert_equal ["the name of #{dir}/caf?.txt isn't UTF-8: passed over",
+                    "the name of #{dir}/caf?.z5 isn't UTF-8: passed over"], log.lines.uniq.sort
+    rescue Errno::EILSEQ
+      skip "this disk takes only UTF-8 names"
+    end
+  end
+
   def test_the_hidden_files_a_mac_leaves_are_no_games
     own_folder("anchor.z8", "._anchor.z8") { |dir| assert_equal games.size + 1, games(dir).size }
   end

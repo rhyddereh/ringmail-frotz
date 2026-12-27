@@ -44,7 +44,13 @@ end
 
 # The story files in +dir+: the Z-machine versions dfrotz plays. A Mac
 # leaves files named "._zork1.z3" beside those it copies: not games.
-def story_files(dir) = Dir.children(dir).grep(/\A[^.].*\.z[3458]\z/).map { |file| File.join(dir, file) }
+def story_files(dir)
+  names_in(dir).select(&:valid_encoding?).grep(/\A[^.].*\.z[3458]\z/).map { |file| File.join(dir, file) }
+end
+
+# UTF-8 whatever the server's locale. A name from an old archive may not
+# be, and is no use as a game's title.
+def names_in(dir) = Dir.children(dir, encoding: Encoding::UTF_8)
 
 # The story files offered, in file name order: the shipped ones, and
 # those in +own+, the sysop's folder. One there takes the place of a
@@ -58,15 +64,19 @@ end
 # folder, a game or a text beside one - so a slip there costs no more than
 # that. Callers still get the rest.
 def games_or_log(own, ringmail)
-  if own
-    story_files(own).flat_map { |game| [game, beside(game, ".txt"), beside(game, ".help")] }
-                    .select { |path| File.exist?(path) && !can_read?(path) }
-                    .each { |path| ringmail.write_log("can't read #{path}: passed over") }
-  end
+  unusable(own).each { |why| ringmail.write_log("#{why}: passed over") } if own
   games(own)
 rescue SystemCallError => error
   ringmail.write_log("no games from --games #{own}: #{error.message}")
   games
+end
+
+# What in the sysop's folder +own+ can't be used, a line for each.
+def unusable(own)
+  unnamed = names_in(own).reject(&:valid_encoding?).map { |name| "the name of #{own}/#{name.scrub("?")} isn't UTF-8" }
+  unnamed + story_files(own).flat_map { |game| [game, beside(game, ".txt"), beside(game, ".help")] }
+                            .select { |path| File.exist?(path) && !can_read?(path) }
+                            .map { |path| "can't read #{path}" }
 end
 
 def can_read?(path) = File.file?(path) && File.readable?(path)
