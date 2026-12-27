@@ -185,7 +185,7 @@ class CommandHelp
   # Shows the commands until a key is pressed. The window may have
   # changed size since the game started, so its size is read again.
   def show
-    @height, @width = window_size if $stdout.tty? && !RingmailPlugin.line_mode?
+    @height, @width = $stdout.winsize if $stdout.tty? && !RingmailPlugin.line_mode?
     reading_keys { popover(@commands.chomp, title: @title) }
   end
 end
@@ -297,7 +297,7 @@ class BeforeYouPlay
   # The page's lines, with a blank one between paragraphs.
   def lines
     text = paragraphs.flat_map { |paragraph| [*RingmailPlugin.wrap(paragraph, @width - 4), ""] }
-    [*text, [RingmailPlugin::Look.key(key_name(:enter)), [" - Play", :text]], "Q - Back"]
+    [*text, [RingmailPlugin::Look.key(RingmailPlugin.key_name(:enter)), [" - Play", :text]], "Q - Back"]
   end
 
   private
@@ -305,7 +305,7 @@ class BeforeYouPlay
   # The note may be wrapped by hand, at any width: each of its paragraphs
   # is one line here, for #lines to wrap to the screen's.
   def paragraphs
-    ["Type what to do in plain words, then #{key_name(:enter)}: LOOK, TAKE LAMP, OPEN DOOR.",
+    ["Type what to do in plain words, then #{RingmailPlugin.key_name(:enter)}: LOOK, TAKE LAMP, OPEN DOOR.",
      "SAVE keeps your place under a name you give it, and RESTORE brings it back, on another call too. " \
      "Your saves are yours alone. Save often!",
      leaving, *note(@game).split(/\n{2,}/).map { |paragraph| paragraph.tr("\n", " ") }]
