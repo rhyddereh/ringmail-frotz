@@ -42,19 +42,55 @@ class FrotzTest < Minitest::Test
   end
 
   def test_the_sysops_folder_comes_from_the_command_beside_an_entrys_game
-    argv = ["--games", "~/games", "zork1"]
+    assert_equal [File.join(Dir.home, "games"), "zork1"], asked_for(["--games", "~/games", "zork1"], log)
+    assert_equal [nil, nil], asked_for([], log)
+    assert_empty log.lines
+  end
 
-    assert_equal File.join(Dir.home, "games"), own_games_dir(argv)
-    assert_equal ["zork1"], argv
-    assert_nil own_games_dir([])
+  # A mistake in the sysop's args: never costs the shipped games.
+  def test_a_mistake_in_the_option_is_logged_and_an_entrys_game_still_opens
+    assert_equal [nil, "zork1"], asked_for(["--gmaes", "~/games", "zork1"], log)
+    assert_equal [nil, "--games"], asked_for(["--games"], log)
+    assert_equal games, games_named("--games")
+    assert_equal ["args: in ringmail.yml can't be used (invalid option: --gmaes): no games but the shipped ones",
+                  "args: in ringmail.yml can't be used (missing argument: --games): no games but the shipped ones"],
+                 log.lines
   end
 
   def test_a_folder_that_isnt_there_leaves_the_shipped_games_and_says_so_in_the_log
-    log = Struct.new(:lines) { def write_log(line) = lines << line }.new([])
-
     assert_equal games, games_or_log("/no/such/folder", log)
     assert_match(%r{\Ano games from --games /no/such/folder: No such file or directory}, log.lines.join("\n"))
   end
+
+  # A folder in a file's place stands for one Ringmail's account can't
+  # read, as the tests may run as root, who can read them all.
+  def test_a_file_that_cant_be_read_costs_only_itself
+    own_folder("anchor.z8", "curses.z5") do |dir|
+      %w[anchor.txt anchor.help jigsaw.z8].each { |name| Dir.mkdir(File.join(dir, name)) }
+      found = games_or_log(dir, log)
+
+      assert_equal(%w[anchor.z8 curses.z5], (found - games).map { |game| File.basename(game) })
+      assert_equal ["Anchor", ""], [title(found[1]), note(found[1])]
+      assert_equal %w[anchor.help anchor.txt jigsaw.z8].map { |name| "can't read #{dir}/#{name}: passed over" },
+                   log.lines.sort
+    end
+  end
+
+  def test_the_hidden_files_a_mac_leaves_are_no_games
+    own_folder("anchor.z8", "._anchor.z8") { |dir| assert_equal games.size + 1, games(dir).size }
+  end
+
+  def test_a_note_in_another_character_set_still_shows
+    own_folder("anchor.z8") do |dir|
+      File.binwrite(File.join(dir, "anchor.txt"), "Caf\x82\nBy Ren\x82\n")
+      game = File.join(dir, "anchor.z8")
+
+      assert_equal ["Caf?", "By Ren?"], [title(game), note(game)]
+    end
+  end
+
+  # Stands for Ringmail, keeping what's logged.
+  def log = @log ||= Struct.new(:lines) { def write_log(line) = lines << line }.new([])
 
   def own_folder(*files)
     Dir.mktmpdir do |dir|

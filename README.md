@@ -113,8 +113,9 @@ plugins:
 
 Restart Ringmail, and callers find them on the list with the games that
 come with the plugin. That needs a Ringmail with plugin protocol 0.99.9
-or later: an older one won't start with `plugins:` in its settings. A file you add to the folder after that is on the list the next
-time someone opens it.
+or later: an older one won't start with `plugins:` in its settings. A
+file you add to the folder after that is on the list the next time
+someone opens it.
 
 - Offer only games you may share: the
   [Interactive Fiction Archive](https://www.ifarchive.org/) has many free
@@ -125,8 +126,9 @@ time someone opens it.
   folder, with their `.txt` and `.help` files. Saved games aren't touched.
 - Ringmail's backups don't hold your folder, only callers' saved games:
   keep a copy of it yourself.
-- If the folder can't be read, callers get the games that come with the
-  plugin, and Ringmail's log says why.
+- What can't be read - the folder, or a file in it - is passed over, and
+  Ringmail's log says so. Callers always get the games that come with the
+  plugin.
 
 Give each game a `.txt` beside it whose first line is its name on the list.
 Anything after that line is a note for callers, shown on the page before

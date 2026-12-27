@@ -26,34 +26,59 @@ GAMES_DIR = ENV.fetch("RINGMAIL_FROTZ_GAMES") { File.join(__dir__, "games") }
 # data, so backups keep them); RINGMAIL_FROTZ_SAVES for another place.
 SAVES = ENV.fetch("RINGMAIL_FROTZ_SAVES") { File.join(__dir__, "saves") }
 
-# The folder +argv+ gives with --games, taken out of it with the option:
-# the sysop's own story files, kept outside this checkout. They set it
-# in ringmail.yml, which no shell reads, so a ~ is worked out here.
-def own_games_dir(argv)
+# What +argv+ asks for: the folder --games gives, or nil - the sysop's own
+# story files, kept outside this checkout - and the game a menu entry
+# names, which comes last. They set --games in ringmail.yml, which no shell
+# reads, so a ~ is worked out here. A mistake there is only logged: callers
+# still get the shipped games.
+def asked_for(argv, ringmail)
   own = nil
-  OptionParser.new { |options| options.on("--games FOLDER") { |folder| own = File.expand_path(folder) } }.parse!(argv)
-  own
+  parser = OptionParser.new { |options| options.on("--games FOLDER") { |given| own = File.expand_path(given) } }
+  rest = parser.parse(argv)
+  [own, rest.last]
+rescue OptionParser::ParseError, ArgumentError => error # ArgumentError: ~name, for no account there is
+  why = error.message.lines.first.chomp
+  ringmail.write_log("args: in ringmail.yml can't be used (#{why}): no games but the shipped ones")
+  [nil, argv.last]
 end
 
-# The story files in +dir+: the Z-machine versions dfrotz plays.
-def story_files(dir) = Dir.children(dir).grep(/\.z[3458]\z/).map { |file| File.join(dir, file) }
+# The story files in +dir+: the Z-machine versions dfrotz plays. A Mac
+# leaves files named "._zork1.z3" beside those it copies: not games.
+def story_files(dir) = Dir.children(dir).grep(/\A[^.].*\.z[3458]\z/).map { |file| File.join(dir, file) }
 
 # The story files offered, in file name order: the shipped ones, and
 # those in +own+, the sysop's folder. One there takes the place of a
 # shipped one of the same name, whatever version its ending says.
 def games(own = nil, shipped: GAMES_DIR)
-  [shipped, own].compact.flat_map { |dir| story_files(dir) }
+  [shipped, own].compact.flat_map { |dir| story_files(dir).select { |file| can_read?(file) } }
                 .to_h { |game| [File.basename(game, ".*"), game] }.sort.map(&:last)
 end
 
-# #games, saying in the log why a sysop's folder adds none: a slip in
-# its name, or one Ringmail's account may not read. Callers still get
-# the shipped games.
+# #games, saying in the log what of the sysop's folder can't be used - the
+# folder, a game or a text beside one - so a slip there costs no more than
+# that. Callers still get the rest.
 def games_or_log(own, ringmail)
+  if own
+    story_files(own).flat_map { |game| [game, beside(game, ".txt"), beside(game, ".help")] }
+                    .select { |path| File.exist?(path) && !can_read?(path) }
+                    .each { |path| ringmail.write_log("can't read #{path}: passed over") }
+  end
   games(own)
 rescue SystemCallError => error
   ringmail.write_log("no games from --games #{own}: #{error.message}")
   games
+end
+
+def can_read?(path) = File.file?(path) && File.readable?(path)
+
+# The file called as +game+ is but for its +ending+.
+def beside(game, ending) = game.sub(/\.z\d\z/, ending)
+
+# What that file says, or "" with none to read. A sysop's may be in any
+# character set.
+def text_beside(game, ending)
+  file = beside(game, ending)
+  can_read?(file) ? File.read(file, mode: "r:bom|utf-8").scrub("?") : ""
 end
 
 # The games to offer when the plugin is started for the one called +name+,
@@ -70,8 +95,7 @@ end
 # else the file's name with its first letter made a capital ("Lobby").
 # Not String#capitalize, which would lowercase the rest ("Zork i").
 def title(game)
-  note = game.sub(/\.z\d\z/, ".txt")
-  first = File.exist?(note) ? File.foreach(note).first.to_s.strip : ""
+  first = text_beside(game, ".txt").lines.first.to_s.strip
   return first unless first.empty?
 
   name = File.basename(game, ".*")
@@ -136,8 +160,7 @@ class CommandHelp
 
   def initialize(game)
     @title = short_title(game)
-    file = game.sub(/\.z\d\z/, ".help")
-    @commands = File.exist?(file) ? File.read(file) : ANY_GAME
+    @commands = text_beside(game, ".help").then { |text| text.empty? ? ANY_GAME : text }
     # A game's own HELP is listed among its commands.
     @words = @commands == ANY_GAME || @commands.match?(/^HELP\b/) ? ["?"] : ["?", "help"]
     @width = Integer(ENV.fetch("COLUMNS", "80"))
@@ -231,10 +254,7 @@ end
 # The sysop's note for +game+: what games/<name>.txt says after its first
 # line (its title), or "" - for a game that needs more said than the page
 # before it does (BeforeYouPlay).
-def note(game)
-  file = game.sub(/\.z\d\z/, ".txt")
-  File.exist?(file) ? File.readlines(file, chomp: true).drop(1).join("\n").strip : ""
-end
+def note(game) = text_beside(game, ".txt").lines(chomp: true).drop(1).join("\n").strip
 
 # The page between picking a game and playing it: how to talk to a text
 # adventure, keep a place and leave. Someone new to them otherwise finds
@@ -324,7 +344,8 @@ if __FILE__ == $PROGRAM_NAME
   # Ringmail leaves this out of the menu while dfrotz is missing (programs:
   # in plugin.yml), but say why and wait, rather than flash past, if it
   # runs anyway.
-  offered = games_or_log(own_games_dir(ARGV), ringmail)
+  own, name = asked_for(ARGV, ringmail)
+  offered = games_or_log(own, ringmail)
   unless DFROTZ && offered.any?
     ringmail.write_log("dfrotz isn't installed: apt install frotz") unless DFROTZ
     puts DFROTZ ? "No games here yet: the sysop adds them." : "The text adventures aren't set up here yet."
@@ -333,7 +354,7 @@ if __FILE__ == $PROGRAM_NAME
     exit 0
   end
   stop_key = RingmailPlugin.session_info.dig("terminal", "stop_key")
-  game = Picker.new(ringmail, stop_key).choose(games_named(ARGV.first, offered)) or exit 0
+  game = Picker.new(ringmail, stop_key).choose(games_named(name, offered)) or exit 0
   ringmail.set_activity("Playing #{title(game).sub(" (WIP)", "")}")
   help = CommandHelp.new(game)
   $stdout.write(help.hint)
