@@ -2,9 +2,10 @@
 
 # Tasks:
 #
-#   rake        run the tests and the style check
-#   rake test   run the tests
-#   rake lint   check style and common mistakes (RuboCop)
+#   rake            run the tests and the style and spelling checks
+#   rake test       run the tests
+#   rake lint       check style and common mistakes (RuboCop)
+#   rake spelling   find British spellings, with Ringmail's check
 
 require "rake/testtask"
 require "rubocop/rake_task"
@@ -24,7 +25,13 @@ end
 
 RuboCop::RakeTask.new(:lint)
 
-task default: %i[test lint]
+desc "Find British spellings, with Ringmail's check (deliberate ones: spelling.yml)"
+task :spelling do
+  require File.expand_path("../tasks/american_spelling", RINGMAIL_LIB)
+  abort "Spelling failed." unless AmericanSpelling.passes?(__dir__)
+end
+
+task default: %i[test lint spelling]
 
 # Zork I-III, Adventure and Balances played to the end from Jericho's
 # walkthroughs (Microsoft Research's text-game toolkit, GPL v2; its own,

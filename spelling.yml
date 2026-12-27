@@ -1,0 +1,5 @@
+# The British spellings that are here on purpose: `rake spelling` passes
+# over them ("Spelling" in Ringmail's docs/development.md).
+
+- files: ["frotz/games/*"]
+  reason: the games' own words, their authors'
