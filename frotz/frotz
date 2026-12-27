@@ -2,14 +2,16 @@
 # frozen_string_literal: true
 
 # Runs a Z-machine story in dfrotz, Frotz's plain-text interpreter, for
-# the caller: picks one of the games in games/ (straight in, if there's
-# one, or if a menu entry names it: "frotz zork1", see entries: in
-# plugin.yml), then runs dfrotz between them and the caller (Relay), at the
-# caller's width, with their own folder for saved games - so a game saved
-# on one call restores on the next, and no one else's saves are in reach.
+# the caller: picks one of the games in games/, and in the sysop's own
+# folder if they gave one with --games (straight in, if there's one, or
+# if a menu entry names it: "frotz zork1", see entries: in plugin.yml),
+# then runs dfrotz between them and the caller (Relay), at the caller's
+# width, with their own folder for saved games - so a game saved on one
+# call restores on the next, and no one else's saves are in reach.
 require "fileutils"
 require "io/console" # IO#raw, for the pick list
 require "open3"
+require "optparse"
 require "ringmail_plugin" # Ringmail puts its helper on every plugin's RUBYLIB
 
 # Where dfrotz is: Ringmail finds it (programs: in plugin.yml) and says so
@@ -24,9 +26,35 @@ GAMES_DIR = ENV.fetch("RINGMAIL_FROTZ_GAMES") { File.join(__dir__, "games") }
 # data, so backups keep them); RINGMAIL_FROTZ_SAVES for another place.
 SAVES = ENV.fetch("RINGMAIL_FROTZ_SAVES") { File.join(__dir__, "saves") }
 
-# The story files offered, in file name order (Dir sorts them): the
-# Z-machine versions dfrotz plays.
-def games(dir = GAMES_DIR) = Dir[File.join(dir, "*.z[3458]")]
+# The folder +argv+ gives with --games, taken out of it with the option:
+# the sysop's own story files, kept outside this checkout. They set it
+# in ringmail.yml, which no shell reads, so a ~ is worked out here.
+def own_games_dir(argv)
+  own = nil
+  OptionParser.new { |options| options.on("--games FOLDER") { |folder| own = File.expand_path(folder) } }.parse!(argv)
+  own
+end
+
+# The story files in +dir+: the Z-machine versions dfrotz plays.
+def story_files(dir) = Dir.children(dir).grep(/\.z[3458]\z/).map { |file| File.join(dir, file) }
+
+# The story files offered, in file name order: the shipped ones, and
+# those in +own+, the sysop's folder. One there takes the place of a
+# shipped one of the same name, whatever version its ending says.
+def games(own = nil, shipped: GAMES_DIR)
+  [shipped, own].compact.flat_map { |dir| story_files(dir) }
+                .to_h { |game| [File.basename(game, ".*"), game] }.sort.map(&:last)
+end
+
+# #games, saying in the log why a sysop's folder adds none: a slip in
+# its name, or one Ringmail's account may not read. Callers still get
+# the shipped games.
+def games_or_log(own, ringmail)
+  games(own)
+rescue SystemCallError => error
+  ringmail.write_log("no games from --games #{own}: #{error.message}")
+  games
+end
 
 # The games to offer when the plugin is started for the one called +name+,
 # its story file's name without the ending ("zork1"): just that one, or
@@ -296,15 +324,16 @@ if __FILE__ == $PROGRAM_NAME
   # Ringmail leaves this out of the menu while dfrotz is missing (programs:
   # in plugin.yml), but say why and wait, rather than flash past, if it
   # runs anyway.
-  unless DFROTZ && games.any?
+  offered = games_or_log(own_games_dir(ARGV), ringmail)
+  unless DFROTZ && offered.any?
     ringmail.write_log("dfrotz isn't installed: apt install frotz") unless DFROTZ
-    puts DFROTZ ? "No games here yet: the sysop puts them in games/." : "The text adventures aren't set up here yet."
+    puts DFROTZ ? "No games here yet: the sysop adds them." : "The text adventures aren't set up here yet."
     puts RingmailPlugin.hint({ "Any key" => "back" }, Integer(ENV.fetch("COLUMNS", "80")) - 1)
     $stdin.raw { $stdin.getc }
     exit 0
   end
   stop_key = RingmailPlugin.session_info.dig("terminal", "stop_key")
-  game = Picker.new(ringmail, stop_key).choose(games_named(ARGV.first)) or exit 0
+  game = Picker.new(ringmail, stop_key).choose(games_named(ARGV.first, offered)) or exit 0
   ringmail.set_activity("Playing #{title(game).sub(" (WIP)", "")}")
   help = CommandHelp.new(game)
   $stdout.write(help.hint)

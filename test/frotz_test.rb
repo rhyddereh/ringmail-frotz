@@ -32,6 +32,37 @@ class FrotzTest < Minitest::Test
     refute list.key?("listed")
   end
 
+  # ringmail#146: story files outside the checkout.
+  def test_the_sysops_folder_adds_games_and_replaces_a_shipped_one
+    own_folder("anchor.z8", "zork1.z5", "notes.txt") do |dir|
+      assert_equal(%w[advent.z5 anchor.z8 balances.z5 lobby.z5 toyshop.z5 zork1.z5 zork2.z3 zork3.z3],
+                   games(dir).map { |game| File.basename(game) })
+      assert_equal [File.join(dir, "zork1.z5")], games_named("zork1", games(dir))
+    end
+  end
+
+  def test_the_sysops_folder_comes_from_the_command_beside_an_entrys_game
+    argv = ["--games", "~/games", "zork1"]
+
+    assert_equal File.join(Dir.home, "games"), own_games_dir(argv)
+    assert_equal ["zork1"], argv
+    assert_nil own_games_dir([])
+  end
+
+  def test_a_folder_that_isnt_there_leaves_the_shipped_games_and_says_so_in_the_log
+    log = Struct.new(:lines) { def write_log(line) = lines << line }.new([])
+
+    assert_equal games, games_or_log("/no/such/folder", log)
+    assert_match(%r{\Ano games from --games /no/such/folder: No such file or directory}, log.lines.join("\n"))
+  end
+
+  def own_folder(*files)
+    Dir.mktmpdir do |dir|
+      files.each { |file| File.write(File.join(dir, file), "") }
+      yield dir
+    end
+  end
+
   def test_a_games_title_is_the_first_line_of_its_note
     assert_equal(["Adventure (WIP): Colossal Cave", "Balances (WIP): a spell tale", "Lobby",
                   "The Magic Toyshop (WIP): puzzles", "Zork I: The Great Underground Empire",
