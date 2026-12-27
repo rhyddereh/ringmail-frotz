@@ -39,4 +39,4 @@ entries:
 # off the menu (listed:, ringmail#1424), as an older Ringmail would list
 # every game there. Past 0.100, which breaks plugins (ringmail#1357) but
 # nothing this one uses.
-protocol: ">= 0.99.7, < 0.101"
+protocol: ">= 0.99.7, < 0.102"
