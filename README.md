@@ -113,7 +113,7 @@ plugins:
 
 Restart Ringmail, and callers find them on the list with the games that
 come with the plugin. That needs a Ringmail with plugin protocol 0.99.9
-or later. A file you add to the folder after that is on the list the next
+or later: an older one won't start with `plugins:` in its settings. A file you add to the folder after that is on the list the next
 time someone opens it.
 
 - Offer only games you may share: the
