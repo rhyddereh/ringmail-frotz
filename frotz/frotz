@@ -359,7 +359,7 @@ if __FILE__ == $PROGRAM_NAME
   unless DFROTZ && offered.any?
     ringmail.write_log("dfrotz isn't installed: apt install frotz") unless DFROTZ
     puts DFROTZ ? "No games here yet: the sysop adds them." : "The text adventures aren't set up here yet."
-    puts RingmailPlugin.hint({ "Any key" => "back" }, Integer(ENV.fetch("COLUMNS", "80")) - 1)
+    puts RingmailPlugin::KeyLine.new({ "Any key" => "back" }, Integer(ENV.fetch("COLUMNS", "80")) - 1).text
     $stdin.raw { $stdin.getc }
     exit 0
   end
